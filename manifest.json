@@ -2,7 +2,7 @@
   "name": "CELPIP Vocab Master",
   "short_name": "CELPIPVocab",
   "description": "Master 470+ vocabulary words for CELPIP exam preparation",
-  "start_url": "/index.html",
+  "start_url": ".",
   "display": "standalone",
   "background_color": "#0f0f1a",
   "theme_color": "#6C5CE7",
