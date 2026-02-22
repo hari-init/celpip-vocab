@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#6C5CE7">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>CELPIP Vocab Master</title>
+<style>
+:root {
+  --primary: #6C5CE7;
+  --primary-light: #a29bfe;
+  --accent: #00b894;
+  --accent2: #fdcb6e;
+  --danger: #e17055;
+  --bg: #0f0f1a;
+  --card: #1a1a2e;
+  --card2: #16213e;
+  --text: #f0f0f0;
+  --text2: #b0b0c0;
+  --correct: #00b894;
+  --wrong: #e17055;
+  --border: #2d2d44;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* === TOP NAV === */
+.top-bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(15,15,26,0.95);
+  backdrop-filter: blur(20px);
+  padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.top-bar h1 {
+  font-size: 18px;
+  background: linear-gradient(135deg, var(--primary-light), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  font-weight: 800;
+}
+.streak-badge {
+  display: flex; align-items: center; gap: 4px;
+  background: var(--card); border-radius: 20px; padding: 4px 12px;
+  font-size: 13px; color: var(--accent2);
+}
+
+/* === BOTTOM NAV === */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(15,15,26,0.97);
+  backdrop-filter: blur(20px);
+  display: flex; justify-content: space-around;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}
+.nav-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: none; border: none; color: var(--text2);
+  font-size: 10px; padding: 4px 12px; cursor: pointer; transition: .2s;
+}
+.nav-btn svg { width: 24px; height: 24px; }
+.nav-btn.active { color: var(--primary-light); }
+.nav-btn.active svg { filter: drop-shadow(0 0 6px var(--primary)); }
+
+/* === MAIN CONTENT === */
+.main { padding: 70px 16px 90px; max-width: 600px; margin: 0 auto; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* === SEARCH === */
+.search-box {
+  position: relative; margin-bottom: 16px;
+}
+.search-box input {
+  width: 100%; padding: 14px 16px 14px 44px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; color: var(--text); font-size: 16px;
+  outline: none; transition: .2s;
+}
+.search-box input:focus { border-color: var(--primary); }
+.search-box .search-icon {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--text2); font-size: 18px;
+}
+
+/* === PROGRESS BAR === */
+.progress-section { margin-bottom: 20px; }
+.progress-stats {
+  display: flex; justify-content: space-between;
+  margin-bottom: 8px; font-size: 13px; color: var(--text2);
+}
+.progress-bar-bg {
+  height: 8px; background: var(--card2); border-radius: 10px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%; border-radius: 10px; transition: width .5s;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+
+/* === CATEGORY CHIPS === */
+.chips {
+  display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex-shrink: 0; padding: 8px 16px; border-radius: 20px;
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--text2); font-size: 13px; cursor: pointer;
+  transition: .2s; white-space: nowrap;
+}
+.chip.active {
+  background: var(--primary); border-color: var(--primary);
+  color: #fff; font-weight: 600;
+}
+
+/* === WORD LIST === */
+.word-list { display: flex; flex-direction: column; gap: 10px; }
+.word-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 16px; cursor: pointer;
+  transition: .2s; position: relative; overflow: hidden;
+}
+.word-card:active { transform: scale(0.98); }
+.word-card .word-num {
+  position: absolute; top: 12px; right: 12px;
+  font-size: 11px; color: var(--text2); opacity: 0.5;
+}
+.word-card h3 {
+  font-size: 18px; color: var(--primary-light); margin-bottom: 4px;
+  display: flex; align-items: center; gap: 8px;
+}
+.word-card .pos {
+  font-size: 11px; background: var(--card2); color: var(--accent);
+  padding: 2px 8px; border-radius: 10px; font-weight: 500;
+}
+.word-card .def {
+  font-size: 14px; color: var(--text2); margin-bottom: 6px; line-height: 1.4;
+}
+.word-card .example {
+  font-size: 13px; color: var(--text2); opacity: 0.7;
+  font-style: italic; line-height: 1.4;
+  border-left: 2px solid var(--primary); padding-left: 10px;
+}
+.word-actions {
+  display: flex; gap: 8px; margin-top: 10px;
+}
+.word-action-btn {
+  background: var(--card2); border: none; color: var(--text2);
+  padding: 6px 12px; border-radius: 8px; font-size: 12px;
+  cursor: pointer; display: flex; align-items: center; gap: 4px;
+  transition: .2s;
+}
+.word-action-btn:hover { color: var(--text); background: var(--border); }
+.word-action-btn.learned { color: var(--accent); }
+.word-action-btn.starred { color: var(--accent2); }
+
+/* === FLASHCARD === */
+.flashcard-container {
+  perspective: 1200px;
+  min-height: 340px;
+  margin-bottom: 20px;
+}
+.flashcard {
+  width: 100%; min-height: 340px;
+  position: relative; cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(.4,.2,.2,1);
+}
+.flashcard.flipped { transform: rotateY(180deg); }
+.flashcard-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 30px 24px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center;
+}
+.flashcard-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(135deg, var(--card2), var(--card));
+}
+.flashcard-face h2 {
+  font-size: 32px; color: var(--primary-light);
+  margin-bottom: 12px;
+}
+.flashcard-face .fc-pos {
+  font-size: 14px; color: var(--accent); margin-bottom: 8px;
+}
+.flashcard-face .fc-hint {
+  font-size: 14px; color: var(--text2); opacity: 0.5;
+  margin-top: 20px;
+}
+.flashcard-back .fc-def {
+  font-size: 18px; color: var(--text); margin-bottom: 16px; line-height: 1.5;
+}
+.flashcard-back .fc-example {
+  font-size: 14px; color: var(--text2); font-style: italic;
+  line-height: 1.5; border-left: 3px solid var(--accent); padding-left: 12px;
+  text-align: left; max-width: 100%;
+}
+.fc-controls {
+  display: flex; justify-content: center; gap: 16px; margin-top: 16px;
+}
+.fc-btn {
+  width: 56px; height: 56px; border-radius: 50%;
+  border: 2px solid var(--border); background: var(--card);
+  color: var(--text); font-size: 22px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: .2s;
+}
+.fc-btn:active { transform: scale(0.9); }
+.fc-btn.know { border-color: var(--accent); color: var(--accent); }
+.fc-btn.know:hover { background: var(--accent); color: #fff; }
+.fc-btn.dunno { border-color: var(--danger); color: var(--danger); }
+.fc-btn.dunno:hover { background: var(--danger); color: #fff; }
+.fc-btn.speak { border-color: var(--primary-light); color: var(--primary-light); }
+.fc-counter {
+  text-align: center; color: var(--text2); font-size: 14px; margin-top: 12px;
+}
+
+/* === QUIZ === */
+.quiz-header {
+  text-align: center; margin-bottom: 20px;
+}
+.quiz-header h2 {
+  font-size: 22px; margin-bottom: 4px; color: var(--primary-light);
+}
+.quiz-question {
+  background: var(--card); border-radius: 20px;
+  padding: 24px; text-align: center; margin-bottom: 20px;
+  border: 1px solid var(--border);
+}
+.quiz-question .q-label {
+  font-size: 12px; color: var(--text2); margin-bottom: 12px; text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.quiz-question .q-word {
+  font-size: 28px; font-weight: 700; color: var(--primary-light);
+  margin-bottom: 8px;
+}
+.quiz-question .q-context {
+  font-size: 14px; color: var(--text2); font-style: italic;
+}
+.quiz-options { display: flex; flex-direction: column; gap: 10px; }
+.quiz-opt {
+  padding: 16px 20px; background: var(--card); border: 2px solid var(--border);
+  border-radius: 14px; color: var(--text); font-size: 15px;
+  cursor: pointer; transition: .2s; text-align: left; line-height: 1.4;
+}
+.quiz-opt:active { transform: scale(0.98); }
+.quiz-opt.correct {
+  border-color: var(--correct); background: rgba(0,184,148,0.1);
+  color: var(--correct);
+}
+.quiz-opt.wrong {
+  border-color: var(--wrong); background: rgba(225,112,85,0.1);
+  color: var(--wrong);
+}
+.quiz-opt.disabled { pointer-events: none; }
+.quiz-score-card {
+  background: var(--card); border-radius: 20px; padding: 30px;
+  text-align: center; border: 1px solid var(--border);
+}
+.quiz-score-card h2 { font-size: 28px; margin-bottom: 8px; }
+.quiz-score-card .score-num {
+  font-size: 64px; font-weight: 800;
+  background: linear-gradient(135deg, var(--primary-light), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.quiz-score-card p { color: var(--text2); margin: 8px 0; }
+.quiz-next-btn, .quiz-start-btn {
+  width: 100%; padding: 16px; margin-top: 16px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border: none; border-radius: 14px; color: #fff;
+  font-size: 16px; font-weight: 600; cursor: pointer; transition: .2s;
+}
+.quiz-next-btn:active, .quiz-start-btn:active { transform: scale(0.97); }
+
+/* quiz type selector */
+.quiz-type-select {
+  display: flex; gap: 10px; margin-bottom: 20px;
+  flex-wrap: wrap; justify-content: center;
+}
+.quiz-type-btn {
+  padding: 12px 20px; border-radius: 14px;
+  background: var(--card); border: 2px solid var(--border);
+  color: var(--text2); font-size: 14px; cursor: pointer; transition: .2s;
+  text-align: center; flex: 1; min-width: 120px;
+}
+.quiz-type-btn.active {
+  border-color: var(--primary); color: var(--primary-light);
+  background: rgba(108,92,231,0.1);
+}
+.quiz-type-btn h4 { font-size: 20px; margin-bottom: 4px; }
+
+/* === SITUATIONS PAGE === */
+.situation-card {
+  background: var(--card); border-radius: 16px;
+  padding: 20px; margin-bottom: 14px;
+  border: 1px solid var(--border);
+}
+.situation-card h3 {
+  font-size: 16px; color: var(--accent); margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.situation-card .sit-pair {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.situation-card .sit-pair:last-child { border: none; }
+.sit-bad { color: var(--danger); font-size: 14px; text-decoration: line-through; opacity: .7; }
+.sit-good { color: var(--accent); font-size: 15px; font-weight: 600; }
+.sit-word-tag {
+  display: inline-block; background: rgba(108,92,231,0.2);
+  color: var(--primary-light); padding: 2px 8px; border-radius: 6px;
+  font-size: 12px; margin-left: 6px;
+}
+
+/* === DETAIL MODAL === */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  z-index: 200; display: none; align-items: flex-end; justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--card); border-radius: 24px 24px 0 0;
+  width: 100%; max-width: 600px; max-height: 85vh;
+  padding: 24px; overflow-y: auto;
+  animation: slideUp .3s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-handle {
+  width: 40px; height: 4px; background: var(--border);
+  border-radius: 2px; margin: 0 auto 20px;
+}
+.modal h2 {
+  font-size: 28px; color: var(--primary-light); margin-bottom: 4px;
+}
+.modal .m-pos { color: var(--accent); font-size: 14px; margin-bottom: 12px; }
+.modal .m-section { margin-bottom: 16px; }
+.modal .m-section h4 {
+  font-size: 12px; color: var(--text2); text-transform: uppercase;
+  letter-spacing: 1px; margin-bottom: 6px;
+}
+.modal .m-def { font-size: 16px; line-height: 1.5; margin-bottom: 8px; }
+.modal .m-example {
+  font-size: 14px; color: var(--text2); font-style: italic;
+  border-left: 3px solid var(--primary); padding-left: 12px;
+  line-height: 1.5; margin-bottom: 12px;
+}
+.modal .m-speak-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--primary); color: #fff; border: none;
+  padding: 10px 20px; border-radius: 12px; font-size: 14px;
+  cursor: pointer; margin-top: 8px;
+}
+
+/* === SETTINGS PAGE === */
+.setting-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 0; border-bottom: 1px solid var(--border);
+}
+.setting-row label { font-size: 15px; }
+.setting-row small { color: var(--text2); font-size: 12px; display: block; margin-top: 2px; }
+.toggle {
+  width: 48px; height: 28px; background: var(--border);
+  border-radius: 14px; position: relative; cursor: pointer;
+  transition: .3s; border: none;
+}
+.toggle.on { background: var(--accent); }
+.toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 22px; height: 22px; background: #fff;
+  border-radius: 50%; transition: .3s;
+}
+.toggle.on::after { left: 23px; }
+
+/* Empty state */
+.empty-state {
+  text-align: center; padding: 60px 20px; color: var(--text2);
+}
+.empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+
+/* Scroll to top */
+.scroll-top {
+  position: fixed; bottom: 80px; right: 16px; z-index: 90;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--primary); color: #fff; border: none;
+  font-size: 20px; cursor: pointer; display: none;
+  box-shadow: 0 4px 15px rgba(108,92,231,0.4);
+}
+.scroll-top.show { display: flex; align-items: center; justify-content: center; }
+
+/* Notification toast */
+.toast {
+  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+  background: var(--card2); color: var(--text); padding: 12px 24px;
+  border-radius: 12px; font-size: 14px; z-index: 300;
+  opacity: 0; transition: .3s; pointer-events: none;
+  border: 1px solid var(--border);
+}
+.toast.show { opacity: 1; }
+
+/* Word of the day banner */
+.wotd-banner {
+  background: linear-gradient(135deg, rgba(108,92,231,0.2), rgba(0,184,148,0.2));
+  border: 1px solid var(--primary);
+  border-radius: 16px; padding: 16px; margin-bottom: 16px;
+  cursor: pointer;
+}
+.wotd-banner .wotd-label {
+  font-size: 11px; color: var(--accent2); text-transform: uppercase;
+  letter-spacing: 1.5px; margin-bottom: 6px;
+}
+.wotd-banner h3 { font-size: 22px; color: var(--primary-light); }
+.wotd-banner p { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+/* Responsive tweaks */
+@media (min-width: 500px) {
+  .flashcard-face h2 { font-size: 40px; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <h1>📚 CELPIP Vocab</h1>
+  <div class="streak-badge">🔥 <span id="streakCount">0</span> learned</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- SCROLL TO TOP -->
+<button class="scroll-top" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<!-- ============ PAGES ============ -->
+<div class="main">
+
+<!-- PAGE: LEARN -->
+<div class="page active" id="page-learn">
+  <!-- Word of the Day -->
+  <div class="wotd-banner" id="wotdBanner">
+    <div class="wotd-label">⭐ Word of the Day</div>
+    <h3 id="wotdWord"></h3>
+    <p id="wotdDef"></p>
+  </div>
+
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Search 600+ words..." autocomplete="off">
+  </div>
+
+  <div class="progress-section">
+    <div class="progress-stats">
+      <span>Progress</span>
+      <span id="progressText">0 / 600 learned</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="chips" id="categoryChips"></div>
+  <div class="word-list" id="wordList"></div>
+</div>
+
+<!-- PAGE: FLASHCARDS -->
+<div class="page" id="page-flash">
+  <div class="chips" id="flashChips" style="margin-bottom: 16px;"></div>
+  <div class="flashcard-container">
+    <div class="flashcard" id="flashcard" onclick="flipCard()">
+      <div class="flashcard-face flashcard-front">
+        <h2 id="fcWord"></h2>
+        <div class="fc-pos" id="fcPos"></div>
+        <div class="fc-hint">Tap to reveal meaning</div>
+      </div>
+      <div class="flashcard-face flashcard-back">
+        <div class="fc-def" id="fcDef"></div>
+        <div class="fc-example" id="fcExample"></div>
+      </div>
+    </div>
+  </div>
+  <div class="fc-controls">
+    <button class="fc-btn dunno" onclick="fcNext(false)" title="Don't know">✗</button>
+    <button class="fc-btn speak" onclick="speakWord()" title="Listen">🔊</button>
+    <button class="fc-btn know" onclick="fcNext(true)" title="I know this">✓</button>
+  </div>
+  <div class="fc-counter" id="fcCounter">1 / 10</div>
+</div>
+
+<!-- PAGE: QUIZ -->
+<div class="page" id="page-quiz">
+  <div id="quizSetup">
+    <div class="quiz-header">
+      <h2>🧠 Quiz Time</h2>
+      <p style="color:var(--text2);margin-bottom:16px;">Test your vocabulary knowledge</p>
+    </div>
+    <div class="quiz-type-select">
+      <div class="quiz-type-btn active" onclick="selectQuizType('def',this)">
+        <h4>📖</h4>
+        <div>Definition → Word</div>
+      </div>
+      <div class="quiz-type-btn" onclick="selectQuizType('word',this)">
+        <h4>🔤</h4>
+        <div>Word → Definition</div>
+      </div>
+      <div class="quiz-type-btn" onclick="selectQuizType('fill',this)">
+        <h4>✏️</h4>
+        <div>Fill in Blank</div>
+      </div>
+    </div>
+    <div class="chips" id="quizCatChips" style="margin-bottom:16px;"></div>
+    <button class="quiz-start-btn" onclick="startQuiz()">Start Quiz (10 Questions)</button>
+  </div>
+  <div id="quizArea" style="display:none;"></div>
+</div>
+
+<!-- PAGE: SITUATIONS -->
+<div class="page" id="page-situations">
+  <div class="quiz-header" style="margin-bottom:16px;">
+    <h2>🎯 Real-Life Situations</h2>
+    <p style="color:var(--text2);">Use these words in everyday CELPIP contexts</p>
+  </div>
+  <div id="situationsList"></div>
+</div>
+
+<!-- PAGE: STARRED -->
+<div class="page" id="page-starred">
+  <div class="quiz-header" style="margin-bottom:16px;">
+    <h2>⭐ Starred Words</h2>
+    <p style="color:var(--text2);">Your saved words for review</p>
+  </div>
+  <div class="word-list" id="starredList"></div>
+  <div class="empty-state" id="starredEmpty" style="display:none;">
+    <div class="emoji">⭐</div>
+    <p>Star words while learning to save them here for quick review!</p>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" onclick="showPage('learn',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+    Learn
+  </button>
+  <button class="nav-btn" onclick="showPage('flash',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+    Cards
+  </button>
+  <button class="nav-btn" onclick="showPage('quiz',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+    Quiz
+  </button>
+  <button class="nav-btn" onclick="showPage('situations',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+    Speak
+  </button>
+  <button class="nav-btn" onclick="showPage('starred',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    Starred
+  </button>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="modalWord"></h2>
+    <div class="m-pos" id="modalPos"></div>
+    <div id="modalBody"></div>
+    <button class="m-speak-btn" onclick="speakModalWord()">🔊 Listen to Pronunciation</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  VOCABULARY DATA (extracted from both PDFs)
+// ============================================================
+const ALL_WORDS = [
+  // === 200 Vocabulary Words PDF ===
+  {id:1,word:"Abrupt",pos:"adjective/verb",defs:[{def:"Sudden; out of the blue",ex:"The meeting ended abruptly because of the boss's family emergency."},{def:"Appearing unkind or rude because you are in a hurry",ex:"Sorry I rushed our conversation; I wasn't trying to be abrupt."}],cat:"descriptive"},
+  {id:2,word:"Extraordinary",pos:"adjective",defs:[{def:"Not typical; special",ex:"The view from up here is extraordinary."},{def:"Surprising; not expected",ex:"That project took an extraordinary amount of work."}],cat:"descriptive"},
+  {id:3,word:"Utter",pos:"adjective/verb",defs:[{def:"Emphasis on something that is particularly bad",ex:"This calculus problem has left me in a state of utter confusion."},{def:"To use your voice",ex:"She was so shocked that she couldn't even utter a single word."}],cat:"descriptive"},
+  {id:4,word:"Absurd",pos:"adjective",defs:[{def:"Especially ridiculous",ex:"Her idea was simply absurd."}],cat:"descriptive"},
+  {id:5,word:"Partial",pos:"adjective",defs:[{def:"Incomplete; not whole",ex:"She only offered a partial solution to selling more merchandise."}],cat:"descriptive"},
+  {id:6,word:"Robust",pos:"adjective",defs:[{def:"Extremely strong and sturdy",ex:"The bridge's structure is very robust."}],cat:"descriptive"},
+  {id:7,word:"Superb",pos:"adjective",defs:[{def:"Above average; very good",ex:"That vacation was superb."}],cat:"descriptive"},
+  {id:8,word:"Vicious",pos:"adjective",defs:[{def:"Purposely harmful or violent",ex:"The wild dog was very vicious."}],cat:"emotions"},
+  {id:9,word:"Supreme",pos:"adjective",defs:[{def:"The best or greatest",ex:"In my mind, chocolate ice cream reigns supreme."}],cat:"descriptive"},
+  {id:10,word:"Verbal",pos:"adjective",defs:[{def:"Using words as opposed to writing",ex:"She gave her verbal agreement to seeing a movie tonight."}],cat:"descriptive"},
+  {id:11,word:"Authentic",pos:"adjective",defs:[{def:"The original or equally as genuine",ex:"He won an award for creating the most authentic representation of the artist's work."}],cat:"descriptive"},
+  {id:12,word:"Eligible",pos:"adjective",defs:[{def:"Able or permitted to do something",ex:"They will be eligible for parole after serving 10 years in prison."}],cat:"descriptive"},
+  {id:13,word:"Superficial",pos:"adjective",defs:[{def:"Surface level; shallow",ex:"Chloe's actions revealed her superficial attitude and values."}],cat:"descriptive"},
+  {id:14,word:"Vague",pos:"adjective",defs:[{def:"Unclear; little to no details",ex:"The assignment's instructions were vague."}],cat:"descriptive"},
+  {id:15,word:"Amateur",pos:"noun",defs:[{def:"Beginner; not a professional",ex:"Tony signed up for his college's amateur tennis team."}],cat:"people"},
+  {id:16,word:"Delicate",pos:"adjective",defs:[{def:"Easily breakable",ex:"Grandma's pottery is very delicate, so we aren't allowed to touch them."}],cat:"descriptive"},
+  {id:17,word:"Rash",pos:"adjective",defs:[{def:"Quick, unwise decision-making",ex:"Her decision to drop out of college seemed rash."}],cat:"descriptive"},
+  {id:18,word:"Swift",pos:"adjective",defs:[{def:"Completed quickly",ex:"The board was erased in one swift movement."}],cat:"descriptive"},
+  {id:19,word:"Vocal",pos:"adjective/noun",defs:[{def:"Verbally expressive",ex:"Amanda is very vocal about community issues."},{def:"Music that involves the voice",ex:"Mrs. Plum teaches vocal music at Parker Elementary School."}],cat:"descriptive"},
+  {id:20,word:"Brisk",pos:"adjective",defs:[{def:"Quickly with energy",ex:"It started raining while Isaac was taking a brisk walk."}],cat:"descriptive"},
+  {id:21,word:"Deliberate",pos:"adjective/verb",defs:[{def:"Purposeful; a planned action",ex:"Her punishment was deliberate."},{def:"To plan or discuss",ex:"They used the meeting to deliberate whether or not to fire Pam."}],cat:"actions"},
+  {id:22,word:"Efficient",pos:"adjective",defs:[{def:"The quickest and best possible way",ex:"She was in search of the most efficient way to organize her files."}],cat:"descriptive"},
+  {id:23,word:"Tremendous",pos:"adjective",defs:[{def:"Extremely or very good",ex:"That required a tremendous amount of work."}],cat:"descriptive"},
+  {id:24,word:"Vital",pos:"adjective/noun",defs:[{def:"Essential; crucial",ex:"It is of vital importance that we complete our homework on time."},{def:"Having to do with the body's internal organs",ex:"The nurse checked his vitals."}],cat:"descriptive"},
+  {id:25,word:"Artificial",pos:"adjective",defs:[{def:"Unnatural; made to look like something else",ex:"There are way too many artificial sweeteners in this drink."}],cat:"descriptive"},
+  {id:26,word:"Legitimate",pos:"adjective/verb",defs:[{def:"Legally accepted",ex:"That is a legitimate source."},{def:"To make legal",ex:"This document has yet to be legitimized."}],cat:"descriptive"},
+  {id:27,word:"Rigorous",pos:"adjective",defs:[{def:"Complex; detailed; severe",ex:"Calculus 4 is a rigorous course."}],cat:"descriptive"},
+  {id:28,word:"Scarce",pos:"adjective/adverb",defs:[{def:"Difficult to acquire",ex:"During a drought, water is very scarce."},{def:"Barely",ex:"I could scarce take the intense criticism."}],cat:"descriptive"},
+  {id:29,word:"Vivid",pos:"adjective",defs:[{def:"Detailed; brightly colored",ex:"The painting was very vivid."}],cat:"descriptive"},
+  {id:30,word:"Vulnerable",pos:"adjective",defs:[{def:"Easily harmed or in danger",ex:"We must protect the minds of the vulnerable youth."}],cat:"emotions"},
+  {id:31,word:"Vast",pos:"adjective",defs:[{def:"Especially large",ex:"A vast majority of people prefer mountains over the beach."}],cat:"descriptive"},
+  {id:32,word:"Magnificent",pos:"adjective",defs:[{def:"Awe inspiring; admirable",ex:"The sunset is magnificent."}],cat:"descriptive"},
+  {id:33,word:"Apparent",pos:"adjective",defs:[{def:"Obvious; easily seen",ex:"Her feelings were very apparent on her face."}],cat:"descriptive"},
+  {id:34,word:"Antique",pos:"noun/adjective",defs:[{def:"An item from an earlier period of time",ex:"My great grandma's dresser is an antique."},{def:"Made in a different time period",ex:"Jordan has a large amount of antique jewelry."}],cat:"things"},
+  {id:35,word:"Compact",pos:"adjective/noun",defs:[{def:"Fashioned in a tidy way with little space",ex:"The apartment's layout is very compact."},{def:"A small, flat makeup case",ex:"Check that purse for her compact."}],cat:"descriptive"},
+  {id:36,word:"Substantial",pos:"adjective",defs:[{def:"Significant in size or importance",ex:"There is substantial evidence that points to him being the killer."}],cat:"descriptive"},
+  {id:37,word:"Toxic",pos:"adjective",defs:[{def:"Harmful",ex:"Mr. Holland warned us that the chemicals were toxic."}],cat:"descriptive"},
+  {id:38,word:"Unanimous",pos:"adjective",defs:[{def:"All individuals agree about a certain issue",ex:"The vote to remove her from the committee was unanimous."}],cat:"descriptive"},
+  {id:39,word:"Ample",pos:"adjective",defs:[{def:"Sufficient; plenty",ex:"You must provide ample evidence of the occurrence."}],cat:"descriptive"},
+  {id:40,word:"Bizarre",pos:"adjective",defs:[{def:"Strange; odd; unusual",ex:"Her outfit is so bizarre."}],cat:"descriptive"},
+  {id:41,word:"Moderate",pos:"adjective/noun/verb",defs:[{def:"Medium in size",ex:"The company is experiencing moderate growth."},{def:"A person with neutral opinions",ex:"People of any political affiliation can appreciate a moderate."},{def:"To keep a specific standard",ex:"Susan is expected to moderate the exam."}],cat:"descriptive"},
+  {id:42,word:"Particular",pos:"adjective",defs:[{def:"A certain one",ex:"My mom asked me to get a particular kind of milk, but I can't remember which one it was."}],cat:"descriptive"},
+  {id:43,word:"Prompt",pos:"verb/adjective/noun",defs:[{def:"To cause something",ex:"What prompted you to get a puppy?"},{def:"Completed in a timely manner",ex:"I expect a prompt reply."},{def:"A sign to act upon",ex:"The actor's prompt reminded him of his lines."}],cat:"actions"},
+  {id:44,word:"Rapid",pos:"adjective/noun",defs:[{def:"Acting quickly or swiftly",ex:"Get this done rapidly."},{def:"A fast stream of water within a river",ex:"The fish were swimming by and jumping out of the rapids."}],cat:"descriptive"},
+  {id:45,word:"Subtle",pos:"adjective",defs:[{def:"Blending in but still holding a certain importance",ex:"There was a subtle difference between the two drafts."}],cat:"descriptive"},
+  {id:46,word:"Applaud",pos:"verb",defs:[{def:"To clap; hitting your palms together",ex:"I have to applaud you on all of your hard work."}],cat:"actions"},
+  {id:47,word:"Rehearse",pos:"verb",defs:[{def:"To practice before a performance or speech",ex:"The band chose to rehearse one last time before the concert."}],cat:"actions"},
+  {id:48,word:"Guilt",pos:"noun",defs:[{def:"Feeling responsible for an unfortunate event",ex:"After sneaking out of the house, Nicole felt extreme guilt."}],cat:"emotions"},
+  {id:49,word:"Verdict",pos:"noun",defs:[{def:"An official result or outcome",ex:"What's the final verdict?"}],cat:"legal"},
+  {id:50,word:"Condemn",pos:"verb",defs:[{def:"Disapprove; to be strongly against",ex:"There are many laws that condemn that sort of behavior."}],cat:"legal"},
+  {id:51,word:"Smuggle",pos:"verb",defs:[{def:"To secretly obtain something",ex:"We smuggled snacks into the movie theater."}],cat:"actions"},
+  {id:52,word:"Cautious",pos:"adjective",defs:[{def:"Avoiding risks and potential harm",ex:"My sister is a cautious driver."}],cat:"descriptive"},
+  {id:53,word:"Envy",pos:"verb",defs:[{def:"To want something someone else has",ex:"I envy her ability to sing."}],cat:"emotions"},
+  {id:54,word:"Fond",pos:"adjective",defs:[{def:"Showing a liking to",ex:"She is very fond of this game."}],cat:"emotions"},
+  {id:55,word:"Coward",pos:"noun",defs:[{def:"A person who lacks bravery or courage",ex:"Kaleb wouldn't eat a ghost pepper, he's too much of a coward."}],cat:"people"},
+  {id:56,word:"Dread",pos:"verb",defs:[{def:"To not look forward to doing something",ex:"I always dread going to the dentist."}],cat:"emotions"},
+  {id:57,word:"Generous",pos:"adjective",defs:[{def:"Happy and willing to give back time and resources",ex:"The Humane Society relies on generous donors to stay open."}],cat:"emotions"},
+  {id:58,word:"Boast",pos:"verb",defs:[{def:"To brag; to talk proudly about yourself",ex:"I don't mean to boast, I'm just proud of how far I've come."}],cat:"actions"},
+  {id:59,word:"Sophisticated",pos:"adjective",defs:[{def:"Having a lot of experience and knowledge; advanced",ex:"The Queen of England has a very sophisticated way of life."}],cat:"descriptive"},
+  {id:60,word:"Stubborn",pos:"adjective",defs:[{def:"Not easily persuaded; stuck in a specific mindset",ex:"What made you so stubborn?"}],cat:"emotions"},
+  {id:61,word:"Admire",pos:"verb",defs:[{def:"To respect someone because of the things they've done",ex:"I admire you for your patience."}],cat:"emotions"},
+  {id:62,word:"Cruel",pos:"adjective",defs:[{def:"Being unkind on purpose",ex:"Don't be cruel."}],cat:"emotions"},
+  {id:63,word:"Detest",pos:"verb",defs:[{def:"To largely dislike",ex:"After their fight, Romeo detests Juliet."}],cat:"emotions"},
+  {id:64,word:"Elegant",pos:"adjective",defs:[{def:"Simply beautiful; timeless",ex:"The wedding turned out very elegant and amazing."}],cat:"descriptive"},
+  {id:65,word:"Modest",pos:"adjective",defs:[{def:"Moderate; not drawing attention",ex:"Her style tends to be very modest."}],cat:"descriptive"},
+  {id:66,word:"Relief",pos:"noun",defs:[{def:"A feeling of easement; an alleviation",ex:"Mallory uttered a sigh of relief once her exam was over."}],cat:"emotions"},
+  {id:67,word:"Bitter",pos:"adjective",defs:[{def:"Generally unhappy or unpleasant",ex:"Ronald is the bitter old man that lives across the street."}],cat:"emotions"},
+  {id:68,word:"Bland",pos:"adjective",defs:[{def:"Lacking taste or anything special",ex:"The sandwich was a little bland."}],cat:"descriptive"},
+  {id:69,word:"Fatigue",pos:"noun",defs:[{def:"Immense tired feeling",ex:"After working a 12-hour shift, the nurse was filled with fatigue."}],cat:"health"},
+  {id:70,word:"Immune",pos:"adjective",defs:[{def:"Unaffected by a problem, illness, or occurrence",ex:"Luna hopes to be immune to the disease after enduring it once."}],cat:"health"},
+  {id:71,word:"Paralyze",pos:"verb",defs:[{def:"To cause a person or object to be immoveable",ex:"The haunted house paralyzed her with fear."}],cat:"health"},
+  {id:72,word:"Appetite",pos:"noun",defs:[{def:"The amount of desire for a specific food or activity",ex:"He has an appetite for waffles every morning."}],cat:"health"},
+  {id:73,word:"Conscious",pos:"adjective",defs:[{def:"Able to understand what is going on around you; mentally aware",ex:"Be conscious of how your words might affect her."}],cat:"descriptive"},
+  {id:74,word:"Diagnose",pos:"verb",defs:[{def:"To determine the cause or reason something happened",ex:"It took a very long time to diagnose the issue."}],cat:"health"},
+  {id:75,word:"Fatal",pos:"adjective",defs:[{def:"Detrimental to someone's health and wellbeing",ex:"Polly called to tell us she survived the fatal car crash."}],cat:"health"},
+  {id:76,word:"Sanitary",pos:"adjective",defs:[{def:"Clean; no threat to anyone's health",ex:"The cabins were kept in sanitary condition."}],cat:"health"},
+  {id:77,word:"Dose",pos:"noun",defs:[{def:"An amount of something to be administered",ex:"The doctor made sure to administer the correct dose of morphine."}],cat:"health"},
+  {id:78,word:"Slender",pos:"adjective",defs:[{def:"Thin and long",ex:"The model has a slender figure."}],cat:"descriptive"},
+  {id:79,word:"Suffer",pos:"verb",defs:[{def:"To be in pain mentally or physically",ex:"Following her passing, we were comforted in that she would no longer suffer."}],cat:"health"},
+  {id:80,word:"Trauma",pos:"noun",defs:[{def:"A scarring experience; physical injury",ex:"Head traumas are very serious and require immediate medical attention."}],cat:"health"},
+  {id:81,word:"Executive",pos:"noun/adjective",defs:[{def:"A person of importance within an organization",ex:"The chief executive of Wonder Inc. contacted us last week."},{def:"Dealing with management of an organization",ex:"The meeting will be held in our executive conference room."}],cat:"business"},
+  {id:82,word:"Import",pos:"noun/verb",defs:[{def:"A product sent from one country into another",ex:"Ships were arriving with a large supply of imports."},{def:"To bring something into a place",ex:"They imported goods from Europe."}],cat:"business"},
+  {id:83,word:"Affiliate",pos:"verb/noun",defs:[{def:"Having and maintaining a connection",ex:"May no longer affiliates herself with that church."},{def:"An entity connected with or run by another",ex:"Affiliates of the restaurant were expected to aid in the growth process."}],cat:"business"},
+  {id:84,word:"Ambition",pos:"noun",defs:[{def:"An intense desire to get something done",ex:"Her young heart was full of ambition."}],cat:"emotions"},
+  {id:85,word:"Manufacture",pos:"verb/noun",defs:[{def:"To mass produce materials or finished goods",ex:"Nelli Industries plans to manufacture a large amount of dog toys."},{def:"The making of goods using a machine",ex:"Stacey focused on the advantages of better food manufacture."}],cat:"business"},
+  {id:86,word:"Prosper",pos:"verb",defs:[{def:"To grow or experience great success",ex:"They began to prosper under new leadership."}],cat:"business"},
+  {id:87,word:"Surplus",pos:"noun/adjective",defs:[{def:"An amount more than what is needed",ex:"The company experienced a surplus of goods after sales declined."},{def:"More than necessary",ex:"Countries in need do not have surplus food."}],cat:"business"},
+  {id:88,word:"Venture",pos:"noun/verb",defs:[{def:"A new activity having to do with business risks",ex:"Tanner Co. is planning a new business venture."},{def:"To stray from the normal way",ex:"It is a bad idea to venture off the hiking path."}],cat:"business"},
+  {id:89,word:"Exchange",pos:"noun/verb",defs:[{def:"The gift of goods or words between people",ex:"Our Christmas party always involves a gift exchange."},{def:"To give something and receive something back",ex:"We exchanged a few choice words."}],cat:"business"},
+  {id:90,word:"Valuable",pos:"adjective",defs:[{def:"Important; worth a lot",ex:"Don't lose track of those valuable jewels."}],cat:"descriptive"},
+  {id:91,word:"Afford",pos:"verb",defs:[{def:"To have enough money; to allow or supply",ex:"Laura couldn't afford a new car."}],cat:"business"},
+  {id:92,word:"Commute",pos:"verb/noun",defs:[{def:"To travel",ex:"I am looking forward to the commute to the beach."},{def:"A specific route or distance",ex:"It is a long commute to work every morning."}],cat:"daily"},
+  {id:93,word:"Deduct",pos:"verb",defs:[{def:"To subtract; to remove a part of something",ex:"That penalty deducted two points from their score."}],cat:"business"},
+  {id:94,word:"Negotiate",pos:"verb",defs:[{def:"To talk to someone in attempt to persuade or come to an agreement",ex:"Negotiate a new deal for us please."}],cat:"business"},
+  {id:95,word:"Shortage",pos:"noun",defs:[{def:"When there is not enough of something",ex:"The United States is currently experiencing a refrigerator shortage."}],cat:"business"},
+  {id:96,word:"Enterprise",pos:"noun",defs:[{def:"A large company or activity",ex:"Stark Enterprise is rising in the marketing industry."}],cat:"business"},
+  {id:97,word:"Inherit",pos:"verb",defs:[{def:"To get something from someone",ex:"Ella inherited her father's old truck after he passed."}],cat:"actions"},
+  {id:98,word:"Transaction",pos:"noun",defs:[{def:"A business procedure in which items or money are exchanged",ex:"He prepared a statement for their transaction."}],cat:"business"},
+  {id:99,word:"Appoint",pos:"verb",defs:[{def:"To choose or arrange for something to happen",ex:"We appointed her as leader of the group."}],cat:"actions"},
+  {id:100,word:"Fare",pos:"noun",defs:[{def:"Something offered or paid",ex:"The taxi fare was much cheaper than I expected."}],cat:"daily"},
+  {id:101,word:"Possess",pos:"verb",defs:[{def:"To have or to own",ex:"Allison possesses the skills to create a beautiful work of art."}],cat:"actions"},
+  {id:102,word:"Supervise",pos:"verb",defs:[{def:"To be the head of something; in charge of overseeing activities",ex:"Mom told me we need a babysitter to supervise us for the night."}],cat:"actions"},
+  {id:103,word:"Abundant",pos:"adjective",defs:[{def:"A large amount of something",ex:"New students are in abundant supply."}],cat:"descriptive"},
+  {id:104,word:"Erupt",pos:"verb",defs:[{def:"To suddenly explode or break out",ex:"The crowd erupted into laughter."}],cat:"nature"},
+  {id:105,word:"Instinct",pos:"noun",defs:[{def:"A natural likelihood to behave a certain way",ex:"Luckily, she has good instincts."}],cat:"descriptive"},
+  {id:106,word:"Shallow",pos:"adjective",defs:[{def:"Occurring a small distance from the top",ex:"Don't worry the water is shallow here."}],cat:"nature"},
+  {id:107,word:"Fluid",pos:"noun/adjective",defs:[{def:"A liquid substance",ex:"My car is leaking fluid."},{def:"Flexible; easily changed",ex:"These plans are very fluid."}],cat:"nature"},
+  {id:108,word:"Marine",pos:"adjective/noun",defs:[{def:"Having to do with the ocean or water",ex:"I used to have dreams of becoming a marine biologist."},{def:"A soldier who sails boats",ex:"He served in the US Marine Corps for several years."}],cat:"nature"},
+  {id:109,word:"Universe",pos:"noun",defs:[{def:"Our world; an area of space",ex:"These are the best cookies in the universe."}],cat:"nature"},
+  {id:110,word:"Coast",pos:"noun/verb",defs:[{def:"The place that the ocean meets the land",ex:"Let's visit the Pacific coast."},{def:"To move without effort",ex:"This class isn't one you can just coast through."}],cat:"nature"},
+  {id:111,word:"Catastrophe",pos:"noun",defs:[{def:"A disaster; an unfortunate event",ex:"That party was a disaster."}],cat:"nature"},
+  {id:112,word:"Decay",pos:"verb/noun",defs:[{def:"To be destroyed over time",ex:"After death, the body begins to decay."},{def:"An item in a state of destruction",ex:"The dentist pointed out his tooth decay."}],cat:"nature"},
+  {id:113,word:"Extinct",pos:"adjective",defs:[{def:"Something that no longer exists",ex:"If we aren't careful, many endangered animals will become extinct."}],cat:"nature"},
+  {id:114,word:"Harbour",pos:"noun/verb",defs:[{def:"A place where ships are stored",ex:"There are at least twenty ships parked at the harbour."},{def:"To hold onto negativity for a long time",ex:"Try not to harbour any hate for your cousin, he was just doing his best."}],cat:"nature"},
+  {id:115,word:"Batch",pos:"noun",defs:[{def:"A group or set of specific items",ex:"I just made a fresh batch of cookies!"}],cat:"things"},
+  {id:116,word:"Privilege",pos:"noun/verb",defs:[{def:"An advantage you are lucky to have",ex:"That phone is a privilege, not a right."},{def:"Giving someone better treatment",ex:"His mom continues to privilege him by doing all of his laundry."}],cat:"daily"},
+  {id:117,word:"Sensation",pos:"noun",defs:[{def:"The feeling something or someone provides",ex:"Grace began to feel a tingling sensation in her legs after sitting for too long."}],cat:"health"},
+  {id:118,word:"Situation",pos:"noun",defs:[{def:"A group of specific conditions that occur at once",ex:"This is a sticky situation."}],cat:"daily"},
+  {id:119,word:"Tactic",pos:"noun",defs:[{def:"A specific way of achieving something",ex:"What's the best note-taking tactic?"}],cat:"actions"},
+  {id:120,word:"Texture",pos:"noun",defs:[{def:"The way something feels",ex:"This brownie has a funny texture."}],cat:"descriptive"},
+  {id:121,word:"Aftermath",pos:"noun",defs:[{def:"Period after an event occurs",ex:"The aftermath of the hurricane is devastating."}],cat:"nature"},
+  {id:122,word:"Quality",pos:"noun/adjective",defs:[{def:"The standard of how good or bad something is",ex:"Please use high quality materials on this project."},{def:"Especially good",ex:"Quality burgers are being sold downtown."}],cat:"descriptive"},
+  {id:123,word:"Reputation",pos:"noun",defs:[{def:"A person's appearance from others' point of view based on actions",ex:"She has a reputation for being easily convincible."}],cat:"people"},
+  {id:124,word:"Stake",pos:"noun/verb",defs:[{def:"A wooden rod or post",ex:"The tent had so many stakes holding it in the ground, but it still blew away."},{def:"To place value as a risk",ex:"I would stake my reputation on it."}],cat:"things"},
+  {id:125,word:"Collision",pos:"noun",defs:[{def:"An accident involving a crash of two items",ex:"She survived a head-on collision."}],cat:"daily"},
+  {id:126,word:"Basis",pos:"noun",defs:[{def:"Facts that something is backed up with",ex:"We are on a first-name basis."}],cat:"descriptive"},
+  {id:127,word:"Fixture",pos:"noun",defs:[{def:"A permanent piece of equipment or furniture",ex:"The bench dedicated to John Doe is a fixture of the area."}],cat:"things"},
+  {id:128,word:"Hazard",pos:"noun/verb",defs:[{def:"Something deemed unsafe or harmful",ex:"Gasoline next to an open flame is a fire hazard."},{def:"To give something a go",ex:"If I had to hazard a guess, I would say you've never been to this club before."}],cat:"daily"},
+  {id:129,word:"Summit",pos:"noun",defs:[{def:"Peak; an important meeting",ex:"The European summit is set to occur in May this year."}],cat:"nature"},
+  {id:130,word:"Temper",pos:"noun/verb",defs:[{def:"Easily angered individual",ex:"Polly is very hot tempered."},{def:"To lessen the severity",ex:"The hot peppers were tempered by ranch."}],cat:"emotions"},
+  {id:131,word:"Access",pos:"noun/verb",defs:[{def:"The permission to do a specific action",ex:"The top-secret lab has limited access."},{def:"To find or acquire",ex:"A password is needed to access those files."}],cat:"actions"},
+  {id:132,word:"Outline",pos:"noun/verb",defs:[{def:"A plan with the main points",ex:"The professor required us to write an outline of the paper."},{def:"To sketch around an edge",ex:"I outlined the story instead of giving all of the tiny details."}],cat:"actions"},
+  {id:133,word:"Paste",pos:"verb/noun",defs:[{def:"To place something on with glue",ex:"I pasted the magazine cutouts onto my art project."},{def:"A mixture that can be spread",ex:"Elmer's makes a famous paste."}],cat:"things"},
+  {id:134,word:"Slump",pos:"verb/noun",defs:[{def:"To fall or lean due to lack of strength",ex:"He slumped against the wall after she rejected him."},{def:"A sudden decrease",ex:"Tammy's softball team has been in a slump for months."}],cat:"actions"},
+  {id:135,word:"Discipline",pos:"noun/verb",defs:[{def:"A way to correct behaviors and train new ones",ex:"My mom had to buy a book about discipline for kids."},{def:"To punish bad behaviors",ex:"I was left to discipline Henry after he threw food at the television."}],cat:"actions"},
+  {id:136,word:"Scrap",pos:"noun/verb",defs:[{def:"A small piece of something",ex:"Can I have a scrap of paper to write down your email?"},{def:"To get rid of",ex:"Let's scrap that idea."}],cat:"actions"},
+  {id:137,word:"Stroll",pos:"verb/noun",defs:[{def:"To walk slowly",ex:"Grandma and I strolled in the park this evening."},{def:"A slow walk",ex:"Beth took a morning stroll to start her day."}],cat:"daily"},
+  {id:138,word:"Appeal",pos:"noun/verb",defs:[{def:"An urgent attempt to acquire something",ex:"May I make an appeal to the court?"},{def:"To make a formal statement as a request",ex:"I appealed to his kindness when asking for a raise."}],cat:"legal"},
+  {id:139,word:"Concern",pos:"noun",defs:[{def:"A worried feeling",ex:"Rene felt her brother's odd behavior was cause for concern."}],cat:"emotions"},
+  {id:140,word:"Groan",pos:"verb/noun",defs:[{def:"To make a sound signaling distress or discomfort",ex:"She groaned with disgust."},{def:"A sound made when someone is upset",ex:"Todd let out a groan as his team kept losing the game."}],cat:"actions"},
+  {id:141,word:"Mention",pos:"verb/noun",defs:[{def:"To bring up or write something without details",ex:"I forgot to mention my fear of spiders."},{def:"A direct reference",ex:"Haley earned an honorable mention for her academic performance."}],cat:"actions"},
+  {id:142,word:"Scrape",pos:"verb/noun",defs:[{def:"To get rid of using a sharp edge",ex:"Scrape your plate off before you put it in the dishwasher."},{def:"A small wound caused by something sharp",ex:"How did you get that scrape on your knee?"}],cat:"actions"},
+  {id:143,word:"Delight",pos:"noun/verb",defs:[{def:"A general feeling of pleasure or enjoyment",ex:"What a delight she is!"},{def:"To create a feeling of satisfaction",ex:"I would be delighted to meet your parents."}],cat:"emotions"},
+  {id:144,word:"Gaze",pos:"verb/noun",defs:[{def:"To look at something from afar for a long time",ex:"Sara gazed across the room."},{def:"A long, unchanging look",ex:"We stared off into the distance for a while until he met my gaze."}],cat:"actions"},
+  {id:145,word:"Pressure",pos:"noun/verb",defs:[{def:"An attempt to influence someone",ex:"The athletes felt an immense amount of pressure from their fans."},{def:"To try and convince someone",ex:"Don't feel pressured to try this cake."}],cat:"emotions"},
+  {id:146,word:"Rival",pos:"noun/verb",defs:[{def:"An opposing person or group in competition",ex:"Our hometown has a game against their rivals this weekend."},{def:"To level up to; become as good as",ex:"No movie could rival the new IT."}],cat:"people"},
+  {id:147,word:"Surface",pos:"noun/verb",defs:[{def:"The top level only; not deep",ex:"Their relationship is nothing but surface level."},{def:"To bring about; make easier to notice",ex:"New information about the famous cold case has recently surfaced."}],cat:"nature"},
+  {id:148,word:"Escort",pos:"verb",defs:[{def:"To accompany someone to a specific place; guide",ex:"Let me escort you to the door."}],cat:"actions"},
+  {id:149,word:"Growl",pos:"verb",defs:[{def:"A long deep snarl sound",ex:"Zeus growled at me when I tried to pet him."}],cat:"actions"},
+  {id:150,word:"Launch",pos:"verb/noun",defs:[{def:"To cause the start of something large",ex:"The rocket launched at noon."},{def:"The release of a new product or event",ex:"Her book launch was very successful."}],cat:"actions"},
+  {id:151,word:"Position",pos:"noun/verb",defs:[{def:"How someone is placed physically or figuratively",ex:"This decision has put her in a difficult position."},{def:"To place in a specific fashion",ex:"Braden positioned the gun in the best way."}],cat:"actions"},
+  {id:152,word:"Review",pos:"noun/verb",defs:[{def:"When a situation or idea is closely examined",ex:"Professor Dunn gave us a super long math review."},{def:"To reexamine; look at again for clarity",ex:"Please review these documents before we send them to our client."}],cat:"actions"},
+  {id:153,word:"Support",pos:"verb/noun",defs:[{def:"To provide evidence or assistance; to agree",ex:"That beam supports the structure of the house."},{def:"Assistance or encouragement",ex:"I will offer my support."}],cat:"actions"},
+  {id:154,word:"Wreck",pos:"verb/noun",defs:[{def:"To ruin something",ex:"Why did you wreck my office?"},{def:"An event with a large amount of damage",ex:"This day is a complete wreck."}],cat:"actions"},
+  {id:155,word:"Delay",pos:"noun/verb",defs:[{def:"Something that causes someone to wait",ex:"The Chiefs game is experiencing a rain delay."},{def:"To cause something to take longer",ex:"Please don't delay the meeting."}],cat:"actions"},
+  {id:156,word:"Filter",pos:"noun/verb",defs:[{def:"Something used to only allow certain materials through",ex:"You need a coffee filter."},{def:"To remove unwanted materials",ex:"Please filter these pictures from old to new."}],cat:"things"},
+  {id:157,word:"Limp",pos:"adjective/verb/noun",defs:[{def:"Flimsy or weak",ex:"Starting a job interview with a limp handshake is not a good idea."},{def:"To walk unsteadily due to injury",ex:"The dog was limping after it was attacked by a coyote."}],cat:"health"},
+  {id:158,word:"Plague",pos:"noun/verb",defs:[{def:"An incurable, easily spreadable disease",ex:"The Bubonic Plague was a terrible tragedy in Europe."},{def:"To inflict pain or trouble",ex:"Destiny was plagued with hearing problems her entire life."}],cat:"health"},
+  {id:159,word:"Yield",pos:"verb/noun",defs:[{def:"To produce",ex:"This recipe yields 4 servings."},{def:"The amount produced",ex:"This year's yield doubled."}],cat:"business"},
+  {id:160,word:"Burden",pos:"noun/verb",defs:[{def:"Something especially hard",ex:"Don't ever feel like a burden."},{def:"To be given something difficult",ex:"I would hate to burden you with this task."}],cat:"emotions"},
+  {id:161,word:"Switch",pos:"verb/noun",defs:[{def:"To change from one thing to another",ex:"She switched places with Nicole at the last second."},{def:"A change",ex:"Let's make the switch from the old system."}],cat:"actions"},
+  {id:162,word:"Bundle",pos:"noun/verb",defs:[{def:"A group of items connected or belonging together",ex:"What a pretty bundle of flowers."},{def:"To push together quickly",ex:"She bundled up the papers and threw them in the trash."}],cat:"things"},
+  {id:163,word:"Fragment",pos:"noun/verb",defs:[{def:"A piece of something",ex:"Honey, that fragment of a blanket needs to be thrown away."},{def:"To break into smaller parts",ex:"That mess needs to be fragmented into groups."}],cat:"things"},
+  {id:164,word:"Permit",pos:"verb/noun",defs:[{def:"To let happen; allow",ex:"You are no longer permitted on this property."},{def:"A statement granting access",ex:"Do you have a permit to drive?"}],cat:"legal"},
+  {id:165,word:"Sacrifice",pos:"noun/verb",defs:[{def:"A decision to give up something to gain something else",ex:"Mom made the tough sacrifice of missing her favorite show."},{def:"To give up something of importance",ex:"The soldiers sacrificed their lives to protect our freedom."}],cat:"emotions"},
+  {id:166,word:"Shock",pos:"noun/verb",defs:[{def:"A state of being surprised or stunned",ex:"It was a huge shock to everyone."},{def:"To be surprised by something",ex:"I was absolutely shocked to hear of his sudden passing."}],cat:"emotions"},
+  {id:167,word:"Smash",pos:"verb/noun",defs:[{def:"To violently break or hit something",ex:"Please don't smash this vase."},{def:"The sound made when something breaks",ex:"Jacob heard the smash of glass blocks away from the car accident."}],cat:"actions"},
+  {id:168,word:"Decrease",pos:"verb/noun",defs:[{def:"To become less",ex:"Let's decrease our carbon footprint by at least 3% this year."},{def:"The amount by which something reduces",ex:"Pemberton Industries has experienced a significant decrease in sales."}],cat:"business"},
+  {id:169,word:"Influence",pos:"noun/verb",defs:[{def:"The power to cause change to someone",ex:"Darcy isn't the best influence on you."},{def:"To indirectly affect how someone acts",ex:"Don't let peer pressure influence you into making a bad decision."}],cat:"actions"},
+  {id:170,word:"Humour",pos:"noun/verb",defs:[{def:"Something funny; a quality that makes people laugh",ex:"That movie wasn't really my kind of humour."},{def:"To pretend to like doing something to please someone",ex:"My grandma always tells us to humour her and try new things."}],cat:"emotions"},
+  {id:171,word:"Preview",pos:"noun/verb",defs:[{def:"A viewing of something before it is public",ex:"The exclusive movie preview was successful."},{def:"To see before anyone else",ex:"Shawn will preview his latest album in August."}],cat:"actions"},
+  {id:172,word:"Service",pos:"noun/verb",defs:[{def:"The help or assistance offered",ex:"The bottle service was excellent."},{def:"To provide assistance or help",ex:"Your vehicle needs serviced."}],cat:"business"},
+  {id:173,word:"Struggle",pos:"verb/noun",defs:[{def:"To experience difficulty doing something",ex:"Miles and his family are struggling to find a good daycare."},{def:"An experience in which you face difficulty",ex:"Being here is such a struggle."}],cat:"emotions"},
+  {id:174,word:"Treasure",pos:"noun/verb",defs:[{def:"A collection of valuable items",ex:"The pirates finally located the buried treasure."},{def:"To hold something in high regard",ex:"I treasure our time together."}],cat:"things"},
+  {id:175,word:"Torch",pos:"noun/verb",defs:[{def:"A flashlight or small light source",ex:"He held out a torch in the cave so they could see."},{def:"To purposely set on fire",ex:"Rioters torched innocent small businesses."}],cat:"things"},
+  {id:176,word:"Blaze",pos:"noun/verb",defs:[{def:"A large fire",ex:"The blaze in the field was out of control."},{def:"To burn intensely",ex:"Fireplaces emit a beautiful, warm blaze in the winter."}],cat:"nature"},
+  {id:177,word:"Brew",pos:"verb/noun",defs:[{def:"To make a drink",ex:"Can you brew a fresh pot of coffee?"},{def:"A drink made by brewing",ex:"There's nothing like freshly brewed tea."}],cat:"daily"},
+  {id:178,word:"Command",pos:"noun/verb",defs:[{def:"An order to be followed",ex:"He is second in command."},{def:"To gain control of something",ex:"I command you to be silent."}],cat:"actions"},
+  {id:179,word:"Glance",pos:"verb/noun",defs:[{def:"To look over quickly",ex:"I took a glance at the menu."},{def:"A quick look over",ex:"They shared a quick glance in the airport."}],cat:"actions"},
+  {id:180,word:"Relay",pos:"verb",defs:[{def:"To pass along a message",ex:"He relayed the news to me."}],cat:"actions"},
+  {id:181,word:"Request",pos:"noun/verb",defs:[{def:"A formal demand",ex:"I will put in a request for your transfer."},{def:"To ask formally",ex:"Can I make a pizza request?"}],cat:"actions"},
+  {id:182,word:"Salute",pos:"verb/noun",defs:[{def:"To give respect to someone",ex:"I saluted the Colonel."},{def:"An act of respect",ex:"Please give him a salute."}],cat:"actions"},
+  {id:183,word:"Span",pos:"noun/verb",defs:[{def:"A length of time in between",ex:"Over the span of many years, Logan's Spanish has improved."},{def:"To spread out across a period of time",ex:"Her project time spanned across several years."}],cat:"descriptive"},
+  {id:184,word:"Tangle",pos:"verb/noun",defs:[{def:"To get twisted together",ex:"Her hair was tangled from the wind."},{def:"A twisted mess",ex:"I have a tangle of cords on my desk."}],cat:"things"},
+  {id:185,word:"Voyage",pos:"noun/verb",defs:[{def:"A journey taken by ship or spacecraft",ex:"The Mayflower took its maiden voyage."},{def:"To take a journey",ex:"Paul voyaged through the desert."}],cat:"nature"},
+  {id:186,word:"Glare",pos:"verb/noun",defs:[{def:"To look at someone angrily",ex:"I don't know why she's glaring at me."},{def:"An angry look or bright light",ex:"What a menacing glare."}],cat:"emotions"},
+  {id:187,word:"Increase",pos:"verb/noun",defs:[{def:"To raise up",ex:"Gas prices have continued to increase this year."},{def:"A rise in something",ex:"There is a clear increase in people working from home."}],cat:"business"},
+  {id:188,word:"Remark",pos:"noun/verb",defs:[{def:"An opinion or statement",ex:"What a rude remark!"},{def:"To give an opinion or statement",ex:"Stephanie remarked at the surprising difference after the renovation."}],cat:"actions"},
+  {id:189,word:"Thrill",pos:"noun/verb",defs:[{def:"A sudden feeling of happiness",ex:"That rollercoaster was such a thrill!"},{def:"To make someone feel happy",ex:"She was thrilled to make an appearance."}],cat:"emotions"},
+  {id:190,word:"Balance",pos:"noun/verb",defs:[{def:"A state in which your weight is equal on all sides",ex:"Ballerinas must have good balance."},{def:"To distribute your weight evenly",ex:"I am able to balance on one leg for quite a while."}],cat:"daily"},
+  {id:191,word:"Beam",pos:"noun/verb",defs:[{def:"A bright light line; a long piece of wood",ex:"The flashlight emits a long beam of light."},{def:"To light up with happiness",ex:"He was beaming from ear to ear."}],cat:"things"},
+  {id:192,word:"Figure",pos:"noun/verb",defs:[{def:"A number dealing with a specific amount",ex:"The figures this month are looking pretty good."},{def:"To form an opinion",ex:"Did you ever figure out that math problem?"}],cat:"business"},
+  {id:193,word:"Wonder",pos:"verb/noun/adjective",defs:[{def:"To think over in order to make a guess",ex:"I wonder what she's going to do this evening."},{def:"A feeling of awe",ex:"Christmas time always fills me with wonder."},{def:"Extremely effective",ex:"We owe her recovery to this wonder drug."}],cat:"emotions"},
+  {id:194,word:"Duplicate",pos:"verb/noun/adjective",defs:[{def:"To make an exact copy",ex:"It's hard to duplicate the feeling you get on Christmas morning."},{def:"An exact copy; replica",ex:"I have a duplicate of my grandma's recipe."},{def:"Made to be an exact copy",ex:"I need the original, not a duplicate copy."}],cat:"things"},
+  {id:195,word:"Forecast",pos:"noun/verb",defs:[{def:"A prediction of the future",ex:"Check the weather forecast before you go."},{def:"To predict future events",ex:"Two inches of snow was forecast for this evening."}],cat:"nature"},
+  {id:196,word:"Glimpse",pos:"noun/verb",defs:[{def:"A quick look not allowing you to see a clear picture",ex:"I only caught a glimpse of the robber before he escaped."},{def:"To see someone briefly",ex:"I glimpsed a raccoon in the garage last night."}],cat:"actions"},
+  {id:197,word:"Recruit",pos:"verb/noun",defs:[{def:"To get new people involved",ex:"We need to recruit some more volunteers."},{def:"A person that has joined",ex:"Welcome our new recruits."}],cat:"business"},
+  {id:198,word:"Update",pos:"verb/noun",defs:[{def:"To provide the most recent information",ex:"Jamie will be updating us on the road conditions."},{def:"The most recent piece of information",ex:"I'm waiting to hear an update."}],cat:"actions"},
+  {id:199,word:"Experience",pos:"noun/verb",defs:[{def:"Obtained knowledge gained from practice",ex:"What an odd experience."},{def:"To go through something",ex:"I've never experienced a winter day in New York City."}],cat:"daily"},
+  {id:200,word:"Catalogue",pos:"noun/verb",defs:[{def:"A list composed of similar items",ex:"Please find me a good furniture catalogue."},{def:"To make a list of a specific group",ex:"Catalogue these foods according to their color."}],cat:"things"},
+  // === Bonus 400 CELPIP Word List ===
+  {id:201,word:"Blurry",pos:"adjective",defs:[{def:"Not clear",ex:"The photo came out blurry because of the rain."}],cat:"descriptive"},
+  {id:202,word:"Cozy",pos:"adjective",defs:[{def:"Comfortable",ex:"The cabin felt very cozy with the fire burning."}],cat:"descriptive"},
+  {id:203,word:"Allege",pos:"verb",defs:[{def:"To blame or claim without proof",ex:"The suspect was alleged to have committed the crime."}],cat:"legal"},
+  {id:204,word:"Convict",pos:"noun/verb",defs:[{def:"Criminal (noun) or criminally charging someone (verb)",ex:"The convict was sentenced to 10 years in prison."}],cat:"legal"},
+  {id:205,word:"Testify",pos:"verb",defs:[{def:"To bear witness",ex:"She was called to testify in court."}],cat:"legal"},
+  {id:206,word:"Adore",pos:"verb",defs:[{def:"To appreciate or love deeply",ex:"I absolutely adore my new puppy."}],cat:"emotions"},
+  {id:207,word:"Enthusiasm",pos:"noun",defs:[{def:"Eagerness",ex:"She showed great enthusiasm for the project."}],cat:"emotions"},
+  {id:208,word:"Brag",pos:"verb",defs:[{def:"To show off",ex:"He always brags about his test scores."}],cat:"actions"},
+  {id:209,word:"Affection",pos:"noun",defs:[{def:"Love or emotions",ex:"The mother showed great affection for her children."}],cat:"emotions"},
+  {id:210,word:"Poverty",pos:"noun",defs:[{def:"Lack of money",ex:"Many families live in poverty around the world."}],cat:"daily"},
+  {id:211,word:"Tenant",pos:"noun",defs:[{def:"The one renting a property",ex:"The tenant paid rent on the first of every month."}],cat:"daily"},
+  {id:212,word:"Landlord",pos:"noun",defs:[{def:"The owner of the premises",ex:"The landlord increased the rent by 5%."}],cat:"daily"},
+  {id:213,word:"Slogan",pos:"noun",defs:[{def:"A saying, mostly of companies",ex:"Nike's slogan 'Just Do It' is world famous."}],cat:"business"},
+  {id:214,word:"Crew",pos:"noun",defs:[{def:"A group of people",ex:"The film crew worked late into the night."}],cat:"people"},
+  {id:215,word:"Harvest",pos:"verb",defs:[{def:"To take out crops when they are fully grown",ex:"Farmers harvest wheat in the fall."}],cat:"nature"},
+  {id:216,word:"Postpone",pos:"verb",defs:[{def:"To delay",ex:"The meeting was postponed until next week."}],cat:"actions"},
+  {id:217,word:"Conceal",pos:"verb",defs:[{def:"To hide",ex:"She tried to conceal her disappointment."}],cat:"actions"},
+  {id:218,word:"Swap",pos:"verb",defs:[{def:"To exchange",ex:"Let's swap seats so you can see better."}],cat:"actions"},
+  {id:219,word:"Exhaust",pos:"verb",defs:[{def:"To use up completely",ex:"We exhausted all of our resources."}],cat:"actions"},
+  {id:220,word:"Shrink",pos:"verb",defs:[{def:"To become smaller",ex:"The sweater will shrink if you wash it in hot water."}],cat:"actions"},
+  {id:221,word:"Tremble",pos:"verb",defs:[{def:"To shake",ex:"Her hands trembled with nervousness."}],cat:"actions"},
+  {id:222,word:"Soak",pos:"verb",defs:[{def:"To make wet in the water",ex:"Soak the beans overnight before cooking."}],cat:"actions"},
+  {id:223,word:"Timid",pos:"adjective",defs:[{def:"Shy",ex:"The timid child hid behind her mother."}],cat:"emotions"},
+  {id:224,word:"Urge",pos:"verb",defs:[{def:"To persuade or push strongly",ex:"I urge you to reconsider your decision."}],cat:"actions"},
+  {id:225,word:"Agitate",pos:"verb",defs:[{def:"To disturb or upset",ex:"Please don't agitate the dog."}],cat:"actions"},
+  {id:226,word:"Absolute",pos:"adjective",defs:[{def:"The most or the greatest; complete",ex:"That is absolute nonsense."}],cat:"descriptive"},
+  {id:227,word:"Classify",pos:"verb",defs:[{def:"To attach a name or category to something",ex:"Scientists classify animals into different groups."}],cat:"academic"},
+  {id:228,word:"Scaffolding",pos:"noun",defs:[{def:"Outer structure used during construction",ex:"Workers put up scaffolding around the building."}],cat:"things"},
+  {id:229,word:"Supplant",pos:"verb",defs:[{def:"To replace",ex:"Technology has supplanted many traditional methods."}],cat:"academic"},
+  {id:230,word:"Aura",pos:"noun",defs:[{def:"Vibes or atmosphere around a person",ex:"She has a positive aura about her."}],cat:"descriptive"},
+  {id:231,word:"Focal",pos:"adjective",defs:[{def:"Point of focus; central",ex:"Education was the focal point of the debate."}],cat:"academic"},
+  {id:232,word:"Astray",pos:"adverb",defs:[{def:"Away from the right path",ex:"The sheep went astray from the flock."}],cat:"descriptive"},
+  {id:233,word:"Pursue",pos:"verb",defs:[{def:"To run after; to follow",ex:"She decided to pursue a career in medicine."}],cat:"actions"},
+  {id:234,word:"Aggregate",pos:"noun/adjective",defs:[{def:"Total; combined amount",ex:"The aggregate score determined the winner."}],cat:"academic"},
+  {id:235,word:"Explicit",pos:"adjective",defs:[{def:"Clear and detailed; leaving no room for confusion",ex:"The instructions were very explicit."}],cat:"academic"},
+  {id:236,word:"Deviate",pos:"verb",defs:[{def:"To move away from a course",ex:"Don't deviate from the plan."}],cat:"academic"},
+  {id:237,word:"Arbitrary",pos:"adjective",defs:[{def:"Based on random judgment rather than reason",ex:"The decision seemed arbitrary and unfair."}],cat:"academic"},
+  {id:238,word:"Predominant",pos:"adjective",defs:[{def:"Most powerful or influential",ex:"English is the predominant language in Canada."}],cat:"academic"},
+  {id:239,word:"Indifferent",pos:"adjective",defs:[{def:"Not caring; having no interest",ex:"He seemed indifferent to the results."}],cat:"emotions"},
+  {id:240,word:"Reinforce",pos:"verb",defs:[{def:"To strengthen or remind",ex:"We need to reinforce the importance of safety."}],cat:"actions"},
+  {id:241,word:"Considerable",pos:"adjective",defs:[{def:"A lot; significant in amount",ex:"She has considerable experience in the field."}],cat:"descriptive"},
+  {id:242,word:"Constrain",pos:"verb",defs:[{def:"To limit or restrict",ex:"Budget constraints limited the project scope."}],cat:"academic"},
+  {id:243,word:"Convene",pos:"verb",defs:[{def:"To come together for a meeting",ex:"The committee will convene on Monday."}],cat:"academic"},
+  {id:244,word:"Correspond",pos:"verb",defs:[{def:"To match with; to communicate by letters",ex:"The results correspond with our predictions."}],cat:"academic"},
+  {id:245,word:"Demonstrate",pos:"verb",defs:[{def:"To show clearly",ex:"Please demonstrate how to use this machine."}],cat:"actions"},
+  {id:246,word:"Specify",pos:"verb",defs:[{def:"To give a title or assign; to state precisely",ex:"Please specify your requirements."}],cat:"academic"},
+  {id:247,word:"Impose",pos:"verb",defs:[{def:"To force upon someone",ex:"The government imposed new regulations."}],cat:"actions"},
+  {id:248,word:"Implicate",pos:"verb",defs:[{def:"To suggest involvement; to accuse indirectly",ex:"The evidence implicated him in the crime."}],cat:"legal"},
+  {id:249,word:"Subsequent",pos:"adjective",defs:[{def:"Coming next or after",ex:"Subsequent events proved him right."}],cat:"academic"},
+  {id:250,word:"Despite",pos:"preposition",defs:[{def:"In spite of; regardless of",ex:"Despite the rain, we went for a walk."}],cat:"academic"},
+  {id:251,word:"Hypothesis",pos:"noun",defs:[{def:"An assumption after considering various options",ex:"The scientist formed a hypothesis before the experiment."}],cat:"academic"},
+  {id:252,word:"Draft",pos:"noun",defs:[{def:"A rough or preliminary version",ex:"Please submit the first draft of your essay."}],cat:"academic"},
+  {id:253,word:"Evolve",pos:"verb",defs:[{def:"To grow or develop gradually",ex:"Technology continues to evolve rapidly."}],cat:"academic"},
+  {id:254,word:"Equivalent",pos:"adjective/noun",defs:[{def:"Equal in value or meaning",ex:"One dollar is equivalent to about 100 cents."}],cat:"academic"},
+  {id:255,word:"Advocate",pos:"verb/noun",defs:[{def:"To support or recommend publicly",ex:"She advocates for children's rights."}],cat:"actions"},
+  {id:256,word:"Equip",pos:"verb",defs:[{def:"To provide with tools or abilities",ex:"The course will equip you with essential skills."}],cat:"actions"},
+  {id:257,word:"Empirical",pos:"adjective",defs:[{def:"Based on observation or facts, not theory",ex:"The study was based on empirical evidence."}],cat:"academic"},
+  {id:258,word:"Contrary",pos:"adjective/noun",defs:[{def:"Opposite",ex:"Contrary to popular belief, cats can be very friendly."}],cat:"academic"},
+  {id:259,word:"Ideology",pos:"noun",defs:[{def:"A set of beliefs or ideas",ex:"Different political ideologies shape government policies."}],cat:"academic"},
+  {id:260,word:"Hierarchy",pos:"noun",defs:[{def:"A system of management structure with ranks",ex:"In the corporate hierarchy, she was near the top."}],cat:"business"},
+  {id:261,word:"Intervene",pos:"verb",defs:[{def:"To interrupt or get involved to change an outcome",ex:"The teacher had to intervene in the argument."}],cat:"actions"},
+  {id:262,word:"Successor",pos:"noun",defs:[{def:"One who takes over after you",ex:"The CEO's successor was announced yesterday."}],cat:"people"},
+  {id:263,word:"Predecessor",pos:"noun",defs:[{def:"One who held the position before you",ex:"Her predecessor left big shoes to fill."}],cat:"people"},
+  {id:264,word:"Undertake",pos:"verb",defs:[{def:"To take the responsibility of doing a task",ex:"She decided to undertake the project alone."}],cat:"actions"},
+  {id:265,word:"Ignorant",pos:"adjective",defs:[{def:"Not fully aware; lacking knowledge",ex:"He was ignorant of the rules."}],cat:"descriptive"},
+  {id:266,word:"Interval",pos:"noun",defs:[{def:"A period of time between events",ex:"There was a short interval between the two performances."}],cat:"academic"},
+  {id:267,word:"Paradigm",pos:"noun",defs:[{def:"A model or way of thinking",ex:"The internet created a new paradigm in communication."}],cat:"academic"},
+  {id:268,word:"Simulate",pos:"verb",defs:[{def:"To copy or imitate",ex:"The software can simulate real-world conditions."}],cat:"academic"},
+  {id:269,word:"Distort",pos:"verb",defs:[{def:"To change the shape or truth of something",ex:"The mirror distorted her reflection."}],cat:"actions"},
+  {id:270,word:"Sphere",pos:"noun",defs:[{def:"A round object; an area of influence",ex:"She is well known in her sphere of expertise."}],cat:"academic"},
+  {id:271,word:"Restrain",pos:"verb",defs:[{def:"To hold back; to stop someone from doing something",ex:"Security had to restrain the angry fan."}],cat:"actions"},
+  {id:272,word:"Minimal",pos:"adjective",defs:[{def:"Very little; the smallest amount",ex:"The damage was minimal."}],cat:"descriptive"},
+  {id:273,word:"Preliminary",pos:"adjective",defs:[{def:"Initial stages; before the main event",ex:"The preliminary results look promising."}],cat:"academic"},
+  {id:274,word:"Norm",pos:"noun",defs:[{def:"Commonly accepted standard or behavior",ex:"Working from home has become the new norm."}],cat:"academic"},
+  {id:275,word:"Confine",pos:"verb",defs:[{def:"To limit or restrict someone or something",ex:"The patient was confined to bed rest."}],cat:"actions"},
+  {id:276,word:"Cease",pos:"verb",defs:[{def:"To stop completely",ex:"The fighting must cease immediately."}],cat:"actions"},
+  {id:277,word:"Coherent",pos:"adjective",defs:[{def:"Organized; logically connected",ex:"Please write a coherent argument."}],cat:"academic"},
+  {id:278,word:"Coincide",pos:"verb",defs:[{def:"To happen at the same time",ex:"The holidays coincide with my birthday this year."}],cat:"academic"},
+  {id:279,word:"Attain",pos:"verb",defs:[{def:"To achieve or reach something",ex:"She attained her goal of becoming a doctor."}],cat:"actions"},
+  {id:280,word:"Erode",pos:"verb",defs:[{def:"To gradually wear away or destroy",ex:"The coastline continues to erode each year."}],cat:"nature"},
+  {id:281,word:"Integral",pos:"adjective",defs:[{def:"Essential; very important",ex:"Teamwork is integral to our success."}],cat:"academic"},
+  {id:282,word:"Concurrent",pos:"adjective",defs:[{def:"Happening at the same time",ex:"He is working on two concurrent projects."}],cat:"academic"},
+  {id:283,word:"Underlie",pos:"verb",defs:[{def:"To be the cause or basis of something",ex:"Several factors underlie the current economic crisis."}],cat:"academic"},
+  {id:284,word:"Initiate",pos:"verb",defs:[{def:"To start or begin",ex:"Who will initiate the discussion?"}],cat:"actions"},
+  {id:285,word:"Inhibit",pos:"verb",defs:[{def:"To prevent something from growing or developing",ex:"Fear can inhibit personal growth."}],cat:"academic"},
+  {id:286,word:"Cite",pos:"verb",defs:[{def:"To use something as a legitimate example or reference",ex:"Please cite your sources in the essay."}],cat:"academic"},
+  {id:287,word:"Clause",pos:"noun",defs:[{def:"A part of a legal agreement or sentence",ex:"Read every clause in the contract carefully."}],cat:"legal"},
+  {id:288,word:"Facilitate",pos:"verb",defs:[{def:"To help someone achieve something; make easier",ex:"Technology facilitates learning."}],cat:"actions"},
+  {id:289,word:"Discreet",pos:"adjective",defs:[{def:"Careful and cautious in one's actions",ex:"Please be discreet about this information."}],cat:"descriptive"},
+  {id:290,word:"Enabler",pos:"noun",defs:[{def:"Someone who encourages someone else",ex:"Don't be an enabler of bad behavior."}],cat:"people"},
+  {id:291,word:"Detractor",pos:"noun",defs:[{def:"Someone who criticizes or discourages",ex:"Despite the detractors, she persevered."}],cat:"people"},
+  {id:292,word:"Disparage",pos:"verb",defs:[{def:"To degrade or speak negatively about",ex:"Don't disparage your colleagues."}],cat:"actions"},
+  {id:293,word:"Dogma",pos:"noun",defs:[{def:"A set of firm beliefs held as truth",ex:"Religious dogma can be very strict."}],cat:"academic"},
+  {id:294,word:"Impulsive",pos:"adjective",defs:[{def:"Acting on impulse without thinking",ex:"His impulsive decision cost him dearly."}],cat:"emotions"},
+  {id:295,word:"Bash",pos:"verb",defs:[{def:"To hurt someone physically or verbally; to criticize harshly",ex:"Stop bashing other people's opinions."}],cat:"actions"},
+  {id:296,word:"Abstract",pos:"adjective",defs:[{def:"Existing in mind, not physically real",ex:"Love is an abstract concept."}],cat:"academic"},
+  {id:297,word:"Abysmal",pos:"adjective",defs:[{def:"Extremely bad; terrible",ex:"The service at that restaurant was abysmal."}],cat:"descriptive"},
+  {id:298,word:"Clinical",pos:"adjective",defs:[{def:"Not emotionally involved; detached",ex:"The doctor maintained a clinical approach."}],cat:"health"},
+  {id:299,word:"Conceive",pos:"verb",defs:[{def:"To come up with an idea",ex:"She conceived a brilliant plan to solve the problem."}],cat:"academic"},
+  {id:300,word:"Conducive",pos:"adjective",defs:[{def:"Suited to; making something likely to happen",ex:"A quiet environment is conducive to studying."}],cat:"academic"},
+  {id:301,word:"Confide",pos:"verb",defs:[{def:"To express real feelings or secrets to someone trusted",ex:"She confided in her best friend."}],cat:"emotions"},
+  {id:302,word:"Dubious",pos:"adjective",defs:[{def:"Doubtful; not certain",ex:"I'm dubious about his claims."}],cat:"descriptive"},
+  {id:303,word:"Eloquent",pos:"adjective",defs:[{def:"Very expressive and fluent in speech",ex:"She gave an eloquent speech at the ceremony."}],cat:"descriptive"},
+  {id:304,word:"Imprudent",pos:"adjective",defs:[{def:"Rude; not showing care or good judgment",ex:"That was an imprudent remark to make."}],cat:"descriptive"},
+  {id:305,word:"Scandalous",pos:"adjective",defs:[{def:"Morally offensive; causing public outrage",ex:"The scandalous news shocked the entire city."}],cat:"descriptive"},
+  {id:306,word:"Surmount",pos:"verb",defs:[{def:"To overcome a difficulty",ex:"She surmounted every obstacle in her path."}],cat:"actions"},
+  {id:307,word:"Validate",pos:"verb",defs:[{def:"To prove or confirm as true",ex:"The experiment validated the theory."}],cat:"academic"},
+  {id:308,word:"Unveil",pos:"verb",defs:[{def:"To reveal or make something known",ex:"The company will unveil its new product tomorrow."}],cat:"actions"},
+  {id:309,word:"Exceptional",pos:"adjective",defs:[{def:"Unusually good; outstanding (use instead of 'good')",ex:"Her performance was exceptional."}],cat:"power"},
+  {id:310,word:"Recent",pos:"adjective",defs:[{def:"Having happened not long ago (use instead of 'new')",ex:"Recent developments have changed everything."}],cat:"power"},
+  {id:311,word:"Lingering",pos:"adjective",defs:[{def:"Lasting for a long time (use instead of 'long')",ex:"She had a lingering feeling of sadness."}],cat:"power"},
+  {id:312,word:"Decaying",pos:"adjective",defs:[{def:"Deteriorating (use instead of 'old')",ex:"The decaying building needed renovation."}],cat:"power"},
+  {id:313,word:"Precise",pos:"adjective",defs:[{def:"Exact and accurate (use instead of 'right')",ex:"We need precise measurements for this project."}],cat:"power"},
+  {id:314,word:"Exotic",pos:"adjective",defs:[{def:"Unusual and interesting (use instead of 'different')",ex:"The restaurant serves exotic dishes from around the world."}],cat:"power"},
+  {id:315,word:"Immense",pos:"adjective",defs:[{def:"Extremely large or great (use instead of 'large')",ex:"The project required an immense amount of effort."}],cat:"power"},
+  {id:316,word:"Youthful",pos:"adjective",defs:[{def:"Looking or seeming young (use instead of 'young')",ex:"She has a youthful energy about her."}],cat:"power"},
+  {id:317,word:"Sparsely",pos:"adverb",defs:[{def:"Thinly; in small numbers (use instead of 'never')",ex:"The area is sparsely populated."}],cat:"power"},
+  {id:318,word:"Belongings",pos:"noun",defs:[{def:"Personal possessions (use instead of 'things')",ex:"Please take all your belongings with you."}],cat:"power"},
+  {id:319,word:"Discern",pos:"verb",defs:[{def:"To perceive or recognize clearly (use instead of 'feel')",ex:"It was difficult to discern the truth."}],cat:"power"},
+  {id:320,word:"Plausible",pos:"adjective",defs:[{def:"Seeming reasonable or probable (use instead of 'possible')",ex:"That's a plausible explanation."}],cat:"power"},
+  {id:321,word:"Ambiguous",pos:"adjective",defs:[{def:"Not clear; open to more than one interpretation",ex:"The instructions were ambiguous."}],cat:"academic"},
+  {id:322,word:"Conform",pos:"verb",defs:[{def:"To agree with the norm or standard",ex:"Students must conform to the dress code."}],cat:"academic"},
+  {id:323,word:"Evident",pos:"adjective",defs:[{def:"Clear and obvious",ex:"It was evident that she had been crying."}],cat:"descriptive"},
+  {id:324,word:"Append",pos:"verb",defs:[{def:"To fix or attach to the end",ex:"Please append your signature to the document."}],cat:"academic"},
+  {id:325,word:"Partisan",pos:"adjective",defs:[{def:"Biased; strongly supporting one side",ex:"The debate became very partisan."}],cat:"academic"},
+  {id:326,word:"Discrete",pos:"adjective",defs:[{def:"Separate and distinct",ex:"The project has three discrete phases."}],cat:"academic"},
+  {id:327,word:"Infer",pos:"verb",defs:[{def:"To conclude from evidence",ex:"What can you infer from this passage?"}],cat:"academic"},
+  {id:328,word:"Inherent",pos:"adjective",defs:[{def:"Existing as a natural characteristic",ex:"There is an inherent risk in every investment."}],cat:"academic"},
+  {id:329,word:"Reluctance",pos:"noun",defs:[{def:"Unwillingness to do something",ex:"He showed great reluctance to speak publicly."}],cat:"emotions"},
+  {id:330,word:"Precede",pos:"verb",defs:[{def:"To come earlier in sequence",ex:"Thunder is often preceded by lightning."}],cat:"academic"},
+  {id:331,word:"Offset",pos:"verb",defs:[{def:"To use something as compensation; to balance",ex:"The savings offset the initial cost."}],cat:"business"},
+  {id:332,word:"Mediate",pos:"verb",defs:[{def:"To reconcile differences between two parties",ex:"A counselor was brought in to mediate the dispute."}],cat:"actions"},
+  {id:333,word:"Abate",pos:"verb",defs:[{def:"To lessen or reduce in intensity",ex:"The storm began to abate by evening."}],cat:"academic"},
+  {id:334,word:"Adversity",pos:"noun",defs:[{def:"Difficult or problematic situations",ex:"She overcame great adversity in her life."}],cat:"emotions"},
+  {id:335,word:"Brazen",pos:"adjective",defs:[{def:"Bold and without shame",ex:"It was a brazen act of defiance."}],cat:"descriptive"},
+  {id:336,word:"Condescending",pos:"adjective",defs:[{def:"Looking down on someone; patronizing",ex:"His condescending tone was annoying."}],cat:"emotions"},
+  {id:337,word:"Mundane",pos:"adjective",defs:[{def:"Boring; lacking excitement",ex:"The job involved mundane tasks."}],cat:"descriptive"},
+  {id:338,word:"Reverence",pos:"noun",defs:[{def:"Deep respect and admiration",ex:"The students showed reverence for their teacher."}],cat:"emotions"},
+  {id:339,word:"Prosperity",pos:"noun",defs:[{def:"Wealth and success",ex:"The country enjoyed a period of prosperity."}],cat:"business"},
+  {id:340,word:"Canny",pos:"adjective",defs:[{def:"Careful and shrewd",ex:"She made a canny investment decision."}],cat:"descriptive"},
+  {id:341,word:"Disdain",pos:"noun/verb",defs:[{def:"To show hate or contempt",ex:"She looked at the mess with disdain."}],cat:"emotions"},
+  {id:342,word:"Intuitive",pos:"adjective",defs:[{def:"Knowing something instinctively, without reasoning",ex:"She has an intuitive understanding of people."}],cat:"descriptive"},
+  {id:343,word:"Spontaneous",pos:"adjective",defs:[{def:"Done without planning; abrupt",ex:"We took a spontaneous trip to the beach."}],cat:"descriptive"},
+  {id:344,word:"Superfluous",pos:"adjective",defs:[{def:"Unnecessary; more than what is needed",ex:"Remove any superfluous details from the report."}],cat:"academic"},
+  {id:345,word:"Vindicate",pos:"verb",defs:[{def:"To free from blame; to prove right",ex:"The new evidence vindicated the suspect."}],cat:"legal"},
+  {id:346,word:"Entail",pos:"verb",defs:[{def:"To involve or require",ex:"What does this job entail?"}],cat:"academic"},
+  {id:347,word:"Arid",pos:"adjective",defs:[{def:"Extremely dry",ex:"The arid desert stretches for miles."}],cat:"nature"},
+  {id:348,word:"Frugal",pos:"adjective",defs:[{def:"Economical; not wasteful with money",ex:"She is very frugal with her spending."}],cat:"descriptive"},
+  {id:349,word:"Convergence",pos:"noun",defs:[{def:"Coming together at one point",ex:"The convergence of the two rivers creates a beautiful view."}],cat:"academic"},
+  {id:350,word:"Diligent",pos:"adjective",defs:[{def:"Hardworking and careful",ex:"She is a diligent student who always submits on time."}],cat:"descriptive"},
+  {id:351,word:"Intrepid",pos:"adjective",defs:[{def:"Fearless and adventurous",ex:"The intrepid explorer ventured into unknown territory."}],cat:"descriptive"},
+  {id:352,word:"Orator",pos:"noun",defs:[{def:"A skilled public speaker",ex:"Martin Luther King Jr. was a great orator."}],cat:"people"},
+  {id:353,word:"Parched",pos:"adjective",defs:[{def:"Extremely dry; very thirsty",ex:"After the hike, we were parched."}],cat:"descriptive"},
+  {id:354,word:"Reclusive",pos:"adjective",defs:[{def:"Avoiding other people; preferring solitude",ex:"The author lived a reclusive life in the mountains."}],cat:"descriptive"},
+  {id:355,word:"Reconciliation",pos:"noun",defs:[{def:"Bringing people back together; restoring relations",ex:"The reconciliation between the two countries took years."}],cat:"emotions"},
+  {id:356,word:"Haughty",pos:"adjective",defs:[{def:"Arrogantly proud and superior",ex:"Her haughty attitude alienated her colleagues."}],cat:"emotions"},
+  {id:357,word:"Aberration",pos:"noun",defs:[{def:"Something unusual or unexpected",ex:"The warm weather in December was an aberration."}],cat:"academic"},
+  {id:358,word:"Jubilation",pos:"noun",defs:[{def:"Extreme happiness and celebration",ex:"There was jubilation in the streets after the team won."}],cat:"emotions"},
+  {id:359,word:"Apex",pos:"noun",defs:[{def:"The top or highest point",ex:"She reached the apex of her career."}],cat:"descriptive"},
+  {id:360,word:"Capacious",pos:"adjective",defs:[{def:"Having a lot of space; roomy",ex:"The capacious living room was perfect for parties."}],cat:"descriptive"},
+  {id:361,word:"Delirious",pos:"adjective",defs:[{def:"Not in a normal state of mind; wildly excited",ex:"He was delirious with fever."}],cat:"health"},
+  {id:362,word:"Kindle",pos:"verb",defs:[{def:"To start a fire; to arouse interest",ex:"The speech kindled hope in the audience."}],cat:"actions"},
+  {id:363,word:"Noxious",pos:"adjective",defs:[{def:"Harmful; toxic; poisonous",ex:"The noxious fumes forced everyone to evacuate."}],cat:"descriptive"},
+  {id:364,word:"Hangar",pos:"noun",defs:[{def:"A storage area for an airplane",ex:"The plane was stored in the hangar overnight."}],cat:"things"},
+  {id:365,word:"Cower",pos:"verb",defs:[{def:"To crouch down in fear",ex:"The puppy cowered under the table during the thunderstorm."}],cat:"emotions"},
+  {id:366,word:"Tangible",pos:"adjective",defs:[{def:"Can be touched; real and concrete",ex:"We need tangible evidence, not just theories."}],cat:"academic"},
+  {id:367,word:"Credible",pos:"adjective",defs:[{def:"Believable; trustworthy",ex:"Is this a credible source of information?"}],cat:"descriptive"},
+  {id:368,word:"Tardy",pos:"adjective",defs:[{def:"Slow; late",ex:"Don't be tardy for class again."}],cat:"descriptive"},
+  {id:369,word:"Blatant",pos:"adjective",defs:[{def:"Very obvious; done openly without shame",ex:"That was a blatant lie."}],cat:"descriptive"},
+  {id:370,word:"Hasten",pos:"verb",defs:[{def:"To make something happen faster",ex:"We must hasten our efforts to meet the deadline."}],cat:"actions"},
+  {id:371,word:"Abstain",pos:"verb",defs:[{def:"To avoid or refrain from something",ex:"She decided to abstain from voting."}],cat:"actions"},
+  {id:372,word:"Repudiate",pos:"verb",defs:[{def:"To reject or refuse to accept",ex:"He repudiated the false accusations."}],cat:"actions"},
+  {id:373,word:"Cringe",pos:"verb",defs:[{def:"To feel embarrassed or uncomfortable",ex:"I cringe every time I remember that moment."}],cat:"emotions"},
+  {id:374,word:"Tenacious",pos:"adjective",defs:[{def:"Persistent; not giving up easily",ex:"Her tenacious spirit helped her succeed."}],cat:"descriptive"},
+  {id:375,word:"Cryptic",pos:"adjective",defs:[{def:"Mysterious; difficult to understand",ex:"He left a cryptic message on the desk."}],cat:"descriptive"},
+  {id:376,word:"Admonish",pos:"verb",defs:[{def:"To scold or warn firmly",ex:"The teacher admonished the students for being late."}],cat:"actions"},
+  {id:377,word:"Assiduous",pos:"adjective",defs:[{def:"Showing great care and hard work",ex:"She was assiduous in her studies."}],cat:"descriptive"},
+  {id:378,word:"Circumvent",pos:"verb",defs:[{def:"To find a way around; to avoid",ex:"They tried to circumvent the regulations."}],cat:"actions"},
+  {id:379,word:"Cognizant",pos:"adjective",defs:[{def:"Aware and knowledgeable about something",ex:"Be cognizant of the risks involved."}],cat:"academic"},
+  {id:380,word:"Debacle",pos:"noun",defs:[{def:"A complete disaster or failure",ex:"The project turned into a debacle."}],cat:"descriptive"},
+  {id:381,word:"Debunk",pos:"verb",defs:[{def:"To expose as false; to clarify a mystery",ex:"Scientists debunked the myth about flat earth."}],cat:"academic"},
+  {id:382,word:"Eclectic",pos:"adjective",defs:[{def:"Derived from a diverse range of sources",ex:"She has eclectic taste in music."}],cat:"descriptive"},
+  {id:383,word:"Emulate",pos:"verb",defs:[{def:"To copy someone as a role model",ex:"Young athletes often emulate their heroes."}],cat:"actions"},
+  {id:384,word:"Hapless",pos:"adjective",defs:[{def:"Unlucky; deserving pity",ex:"The hapless team lost every game this season."}],cat:"descriptive"},
+  {id:385,word:"Incontrovertible",pos:"adjective",defs:[{def:"Cannot be denied; unquestionable",ex:"The DNA evidence was incontrovertible."}],cat:"academic"},
+  {id:386,word:"Negligent",pos:"adjective",defs:[{def:"Failing to take proper care",ex:"The negligent driver caused the accident."}],cat:"legal"},
+  {id:387,word:"Insidious",pos:"adjective",defs:[{def:"Proceeding in a harmful way that is not easily noticed",ex:"The insidious spread of misinformation is dangerous."}],cat:"descriptive"},
+  {id:388,word:"Laconic",pos:"adjective",defs:[{def:"Using very few words; concise",ex:"His laconic reply surprised everyone."}],cat:"descriptive"},
+  {id:389,word:"Maverick",pos:"noun",defs:[{def:"An independent person who shows original thinking",ex:"She was a maverick in the industry."}],cat:"people"},
+  {id:390,word:"Amorphous",pos:"adjective",defs:[{def:"Without a clear shape or form",ex:"The amorphous blob floated in the water."}],cat:"academic"},
+  {id:391,word:"Candor",pos:"noun",defs:[{def:"Being open, honest, and straightforward",ex:"I appreciate your candor about the situation."}],cat:"descriptive"},
+  {id:392,word:"Capitulate",pos:"verb",defs:[{def:"To surrender or give in",ex:"After hours of negotiation, they capitulated."}],cat:"actions"},
+  {id:393,word:"Conduit",pos:"noun",defs:[{def:"A channel or passage for conveying something",ex:"The pipe acts as a conduit for water."}],cat:"things"},
+  {id:394,word:"Duplicity",pos:"noun",defs:[{def:"The act of being deceptive or fake",ex:"His duplicity was eventually discovered."}],cat:"emotions"},
+  {id:395,word:"Fallacious",pos:"adjective",defs:[{def:"Based on wrong reasoning; misleading",ex:"The argument was completely fallacious."}],cat:"academic"},
+  {id:396,word:"Ostensible",pos:"adjective",defs:[{def:"Appearing to be true but possibly not; misleading",ex:"The ostensible reason for the meeting was budget review."}],cat:"academic"},
+  {id:397,word:"Proclivity",pos:"noun",defs:[{def:"A natural tendency or inclination",ex:"He has a proclivity for adventure."}],cat:"descriptive"},
+  {id:398,word:"Vilify",pos:"verb",defs:[{def:"To speak or write about in a negative way; defame",ex:"The media tried to vilify the politician."}],cat:"actions"},
+  {id:399,word:"Languish",pos:"verb",defs:[{def:"To lose beauty, charm, or vitality",ex:"The project languished due to lack of funding."}],cat:"descriptive"},
+  {id:400,word:"Aggrandize",pos:"verb",defs:[{def:"To enhance power, wealth, or status",ex:"He tried to aggrandize his own reputation."}],cat:"actions"},
+  {id:401,word:"Beguile",pos:"verb",defs:[{def:"To influence in a deceptive but charming way",ex:"She beguiled them with her stories."}],cat:"actions"},
+  {id:402,word:"Callous",pos:"adjective",defs:[{def:"Showing disregard for others' feelings",ex:"His callous remarks hurt her deeply."}],cat:"emotions"},
+  {id:403,word:"Obdurate",pos:"adjective",defs:[{def:"Stubbornly refusing to change",ex:"The obdurate child refused to eat vegetables."}],cat:"descriptive"},
+  {id:404,word:"Phlegmatic",pos:"adjective",defs:[{def:"Showing little emotion; calm",ex:"His phlegmatic nature kept the team grounded."}],cat:"emotions"},
+  {id:405,word:"Astounding",pos:"adjective",defs:[{def:"Surprisingly impressive; amazing",ex:"The results were astounding."}],cat:"descriptive"},
+  {id:406,word:"Docile",pos:"adjective",defs:[{def:"Obedient and easy to manage",ex:"The docile puppy followed every command."}],cat:"descriptive"},
+  {id:407,word:"Fluster",pos:"verb",defs:[{def:"To make someone confused or agitated",ex:"The unexpected question flustered her."}],cat:"emotions"},
+  {id:408,word:"Rudimentary",pos:"adjective",defs:[{def:"Basic; fundamental",ex:"She has only rudimentary knowledge of French."}],cat:"academic"},
+  {id:409,word:"Tempest",pos:"noun",defs:[{def:"A violent and windy storm",ex:"The tempest destroyed several buildings."}],cat:"nature"},
+  {id:410,word:"Taint",pos:"verb",defs:[{def:"To make something worse, impure, or contaminated",ex:"The scandal tainted his reputation."}],cat:"actions"},
+  {id:411,word:"Adroit",pos:"adjective",defs:[{def:"Clever and skillful",ex:"She is adroit at handling difficult situations."}],cat:"descriptive"},
+  {id:412,word:"Lethargic",pos:"adjective",defs:[{def:"Lacking energy; lazy and sluggish",ex:"The heat made everyone feel lethargic."}],cat:"health"},
+  {id:413,word:"Vehement",pos:"adjective",defs:[{def:"Showing strong passion or feeling",ex:"She was vehement in her objection to the plan."}],cat:"emotions"},
+  {id:414,word:"Dawdle",pos:"verb",defs:[{def:"To waste time; to move slowly",ex:"Stop dawdling and get ready for school!"}],cat:"actions"},
+  {id:415,word:"Engrossed",pos:"adjective",defs:[{def:"Completely occupied or absorbed in an activity",ex:"She was engrossed in her book."}],cat:"descriptive"},
+  {id:416,word:"Astute",pos:"adjective",defs:[{def:"Very smart, sharp, and perceptive",ex:"An astute observer would notice the difference."}],cat:"descriptive"},
+  {id:417,word:"Visceral",pos:"adjective",defs:[{def:"Relating to deep internal feelings; instinctive",ex:"I had a visceral reaction to the news."}],cat:"emotions"},
+  {id:418,word:"Presumptuous",pos:"adjective",defs:[{def:"Overstepping boundaries; too forward",ex:"It was presumptuous of him to assume he'd get the job."}],cat:"descriptive"},
+  {id:419,word:"Pretentious",pos:"adjective",defs:[{def:"Attempting to appear more important than reality",ex:"The pretentious restaurant had overpriced food."}],cat:"descriptive"},
+  {id:420,word:"Rustic",pos:"adjective",defs:[{def:"Plain and simple; relating to the countryside",ex:"They stayed in a rustic cabin in the woods."}],cat:"descriptive"},
+  {id:421,word:"Proactive",pos:"adjective",defs:[{def:"Taking action in advance rather than reacting",ex:"Be proactive about your health."}],cat:"power"},
+  {id:422,word:"Toil",pos:"noun/verb",defs:[{def:"Hard work; to work extremely hard",ex:"Years of toil finally paid off."}],cat:"actions"},
+  {id:423,word:"Pester",pos:"verb",defs:[{def:"To annoy someone repeatedly",ex:"Stop pestering your little sister!"}],cat:"actions"},
+  {id:424,word:"Gaslight",pos:"verb",defs:[{def:"To manipulate someone psychologically",ex:"He tried to gaslight her into doubting herself."}],cat:"emotions"},
+  {id:425,word:"Amplify",pos:"verb",defs:[{def:"To make something bigger or louder",ex:"Social media can amplify any message quickly."}],cat:"actions"},
+  // Emotion/feeling words from PDF
+  {id:426,word:"Anxiety",pos:"noun",defs:[{def:"Nervousness or feeling of unease",ex:"She experienced anxiety before the exam."}],cat:"emotions"},
+  {id:427,word:"Grief",pos:"noun",defs:[{def:"Deep sorrow, especially caused by loss",ex:"The grief of losing a loved one is immense."}],cat:"emotions"},
+  {id:428,word:"Ache",pos:"noun/verb",defs:[{def:"A continuous dull pain",ex:"My head aches after staring at the screen all day."}],cat:"health"},
+  {id:429,word:"Sore",pos:"adjective",defs:[{def:"Part of your body experiencing pain",ex:"My muscles are sore from the workout."}],cat:"health"},
+  {id:430,word:"Bruise",pos:"noun/verb",defs:[{def:"An injury appearing as discolored skin",ex:"She got a bruise on her arm from the fall."}],cat:"health"},
+  {id:431,word:"Bargain",pos:"noun/verb",defs:[{def:"To argue or negotiate over terms; a good deal",ex:"She found a real bargain at the store."}],cat:"business"},
+  {id:432,word:"Feasible",pos:"adjective",defs:[{def:"Possible and practical to do",ex:"Is this plan feasible within our budget?"}],cat:"power"},
+  {id:433,word:"Persistent",pos:"adjective",defs:[{def:"Continuing firmly despite difficulty",ex:"Her persistent efforts led to success."}],cat:"power"},
+  {id:434,word:"Conviction",pos:"noun",defs:[{def:"A firm belief; a formal declaration of guilt",ex:"She spoke with great conviction."}],cat:"power"},
+  {id:435,word:"Optimistic",pos:"adjective",defs:[{def:"Hopeful and confident about the future",ex:"I'm optimistic about our chances."}],cat:"power"},
+  {id:436,word:"Contented",pos:"adjective",defs:[{def:"Happy and satisfied",ex:"She lived a contented life in the countryside."}],cat:"power"},
+  {id:437,word:"Passionate",pos:"adjective",defs:[{def:"Having strong feelings or enthusiasm",ex:"He is passionate about music."}],cat:"power"},
+  {id:438,word:"Flourish",pos:"verb",defs:[{def:"To grow or develop successfully",ex:"The business began to flourish after the changes."}],cat:"power"},
+  {id:439,word:"Ardent",pos:"adjective",defs:[{def:"Enthusiastic and passionate",ex:"She is an ardent supporter of the cause."}],cat:"power"},
+  {id:440,word:"Emboldened",pos:"adjective",defs:[{def:"Given courage and confidence",ex:"Emboldened by success, she took on bigger challenges."}],cat:"power"},
+  {id:441,word:"Lively",pos:"adjective",defs:[{def:"Full of life and energy; fun",ex:"The lively party lasted all night."}],cat:"excitement"},
+  {id:442,word:"Thrilling",pos:"adjective",defs:[{def:"Causing excitement and pleasure",ex:"The thrilling roller coaster was the best ride."}],cat:"excitement"},
+  {id:443,word:"Festivity",pos:"noun",defs:[{def:"A celebration or party",ex:"The holiday festivities brought the community together."}],cat:"excitement"},
+  {id:444,word:"Dine",pos:"verb",defs:[{def:"To eat food, especially a formal meal",ex:"We dined at a fancy restaurant."}],cat:"daily"},
+  {id:445,word:"Relish",pos:"verb/noun",defs:[{def:"To enjoy greatly",ex:"I relish every moment spent with my family."}],cat:"excitement"},
+  {id:446,word:"Gratifying",pos:"adjective",defs:[{def:"Pleasing and satisfying",ex:"It was gratifying to see the project succeed."}],cat:"excitement"},
+  {id:447,word:"Ecstatic",pos:"adjective",defs:[{def:"Overwhelmingly happy",ex:"She was ecstatic when she got the job."}],cat:"excitement"},
+  {id:448,word:"Mingle",pos:"verb",defs:[{def:"To socialize with others",ex:"Guests mingled at the cocktail party."}],cat:"excitement"},
+  {id:449,word:"Berserk",pos:"adjective",defs:[{def:"Out of control; wildly crazy",ex:"The crowd went berserk when the team scored."}],cat:"excitement"},
+  {id:450,word:"Irate",pos:"adjective",defs:[{def:"Extremely angry",ex:"The irate customer demanded a refund."}],cat:"anger"},
+  {id:451,word:"Antagonize",pos:"verb",defs:[{def:"To make someone irritated or hostile",ex:"Stop trying to antagonize your brother."}],cat:"anger"},
+  {id:452,word:"Exacerbate",pos:"verb",defs:[{def:"To make a problem or situation worse",ex:"His comments only exacerbated the situation."}],cat:"anger"},
+  {id:453,word:"Sulky",pos:"adjective",defs:[{def:"Moody, bad-tempered, and uncooperative",ex:"The sulky teenager refused to participate."}],cat:"anger"},
+  {id:454,word:"Resentful",pos:"adjective",defs:[{def:"Feeling bitter or indignant",ex:"She felt resentful toward her unfair boss."}],cat:"anger"},
+  {id:455,word:"Abhor",pos:"verb",defs:[{def:"To have strong disgust for something",ex:"I abhor any form of dishonesty."}],cat:"anger"},
+  {id:456,word:"Appalled",pos:"adjective",defs:[{def:"Horrified and shocked",ex:"We were appalled by the terrible conditions."}],cat:"anger"},
+  {id:457,word:"Denounce",pos:"verb",defs:[{def:"To publicly declare as wrong; to accuse",ex:"Leaders around the world denounced the attack."}],cat:"anger"},
+  {id:458,word:"Belittle",pos:"verb",defs:[{def:"To make someone feel unimportant",ex:"Don't belittle someone's efforts."}],cat:"anger"},
+  {id:459,word:"Patronize",pos:"verb",defs:[{def:"To treat condescendingly",ex:"Don't patronize me; I know what I'm doing."}],cat:"anger"},
+  {id:460,word:"Chaotic",pos:"adjective",defs:[{def:"Full of confusion and disorder",ex:"The traffic was chaotic during rush hour."}],cat:"events"},
+  {id:461,word:"Progressive",pos:"adjective",defs:[{def:"Moving forward; favoring change and innovation",ex:"The city is known for its progressive policies."}],cat:"events"},
+  {id:462,word:"Turbulent",pos:"adjective",defs:[{def:"Characterized by conflict and disorder",ex:"The company went through a turbulent period."}],cat:"events"},
+  {id:463,word:"Intriguing",pos:"adjective",defs:[{def:"Arousing curiosity or interest",ex:"The intriguing mystery kept me reading all night."}],cat:"events"},
+  {id:464,word:"Prodigious",pos:"adjective",defs:[{def:"Remarkably great in extent or degree; amazing",ex:"She has a prodigious talent for music."}],cat:"events"},
+  {id:465,word:"Ominous",pos:"adjective",defs:[{def:"Giving the feeling that something bad will happen",ex:"The dark clouds looked ominous."}],cat:"events"},
+  {id:466,word:"Amiable",pos:"adjective",defs:[{def:"Friendly, pleasant, and likable",ex:"Our new neighbor is very amiable."}],cat:"people"},
+  {id:467,word:"Diplomatic",pos:"adjective",defs:[{def:"Tactful; skilled at handling sensitive matters",ex:"She gave a diplomatic response to the controversial question."}],cat:"people"},
+  {id:468,word:"Efficacious",pos:"adjective",defs:[{def:"Effective and producing the desired result",ex:"The treatment proved to be efficacious."}],cat:"academic"},
+  {id:469,word:"Strategic",pos:"adjective",defs:[{def:"Carefully planned to achieve a goal",ex:"We need a strategic approach to this problem."}],cat:"business"},
+  {id:470,word:"Affluent",pos:"adjective",defs:[{def:"Wealthy and rich",ex:"They live in an affluent neighborhood."}],cat:"descriptive"},
+  {id:471,word:"Acclaimed",pos:"adjective",defs:[{def:"Praised and recognized publicly",ex:"The acclaimed author won multiple awards."}],cat:"descriptive"},
+];
+
+// ============================================================
+//  CATEGORIES
+// ============================================================
+const CATEGORIES = [
+  {key:'all', label:'All Words', emoji:'📚'},
+  {key:'descriptive', label:'Descriptive', emoji:'🎨'},
+  {key:'emotions', label:'Emotions', emoji:'💭'},
+  {key:'actions', label:'Actions', emoji:'⚡'},
+  {key:'business', label:'Business', emoji:'💼'},
+  {key:'academic', label:'Academic', emoji:'🎓'},
+  {key:'health', label:'Health', emoji:'🏥'},
+  {key:'nature', label:'Nature', emoji:'🌿'},
+  {key:'daily', label:'Daily Life', emoji:'🏠'},
+  {key:'legal', label:'Legal', emoji:'⚖️'},
+  {key:'people', label:'People', emoji:'👥'},
+  {key:'things', label:'Things', emoji:'📦'},
+  {key:'power', label:'Power Words', emoji:'💎'},
+  {key:'excitement', label:'Excitement', emoji:'🎉'},
+  {key:'anger', label:'Anger', emoji:'😤'},
+  {key:'events', label:'Events', emoji:'📰'},
+];
+
+// ============================================================
+//  SITUATIONS FOR SPEAKING PRACTICE
+// ============================================================
+const SITUATIONS = [
+  {
+    title: "🏢 At the Workplace",
+    pairs: [
+      {bad:"My boss is mean", good:"My supervisor is condescending", words:["Condescending"]},
+      {bad:"I work really hard", good:"I am a diligent and assiduous worker", words:["Diligent","Assiduous"]},
+      {bad:"We need a new plan", good:"We need a strategic approach", words:["Strategic"]},
+      {bad:"The meeting was long", good:"The meeting had a lingering duration", words:["Lingering"]},
+      {bad:"He talks too much", good:"He tends to ramble during meetings", words:["Ramble"]},
+      {bad:"Good job!", good:"Your performance was exceptional!", words:["Exceptional"]},
+    ]
+  },
+  {
+    title: "🏠 At Home / With Landlord",
+    pairs: [
+      {bad:"I pay rent", good:"As a tenant, I fulfill my obligations", words:["Tenant"]},
+      {bad:"The house is comfortable", good:"The apartment is very cozy", words:["Cozy"]},
+      {bad:"Fix the sink please", good:"Can you service the plumbing fixture?", words:["Service","Fixture"]},
+      {bad:"I have too much stuff", good:"I have surplus belongings", words:["Surplus","Belongings"]},
+      {bad:"I can't pay", good:"I can't afford the increased fare", words:["Afford","Fare"]},
+    ]
+  },
+  {
+    title: "🏥 At the Doctor",
+    pairs: [
+      {bad:"I feel tired", good:"I'm experiencing fatigue and lethargy", words:["Fatigue","Lethargic"]},
+      {bad:"I hurt my arm", good:"I sustained a bruise and my arm is sore", words:["Bruise","Sore"]},
+      {bad:"What's wrong with me?", good:"Can you diagnose the issue?", words:["Diagnose"]},
+      {bad:"The pain won't stop", good:"I have a persistent, lingering ache", words:["Persistent","Lingering","Ache"]},
+      {bad:"I'm scared", good:"I feel anxiety about the procedure", words:["Anxiety"]},
+    ]
+  },
+  {
+    title: "🎉 At a Party / Social Event",
+    pairs: [
+      {bad:"The party is fun", good:"The festivity is absolutely lively and thrilling!", words:["Festivity","Lively","Thrilling"]},
+      {bad:"I'm so happy", good:"I'm ecstatic!", words:["Ecstatic"]},
+      {bad:"Let's eat", good:"Shall we dine together?", words:["Dine"]},
+      {bad:"Talk to people", good:"Let's mingle with the other guests", words:["Mingle"]},
+      {bad:"I really like this", good:"I absolutely relish this experience", words:["Relish"]},
+    ]
+  },
+  {
+    title: "📝 CELPIP Writing Task",
+    pairs: [
+      {bad:"I think this is possible", good:"This is a plausible and feasible approach", words:["Plausible","Feasible"]},
+      {bad:"It's very big", good:"The scale is immense and prodigious", words:["Immense","Prodigious"]},
+      {bad:"Things are different", good:"The changes are substantial and evident", words:["Substantial","Evident"]},
+      {bad:"I don't agree", good:"I vehemently oppose this viewpoint", words:["Vehement"]},
+      {bad:"We should help", good:"We should facilitate and advocate for change", words:["Facilitate","Advocate"]},
+    ]
+  },
+  {
+    title: "😤 Describing Problems / Complaints",
+    pairs: [
+      {bad:"I'm really angry", good:"I am irate and appalled", words:["Irate","Appalled"]},
+      {bad:"He made it worse", good:"His actions exacerbated the situation", words:["Exacerbate"]},
+      {bad:"They are lazy", good:"They are negligent and lethargic", words:["Negligent","Lethargic"]},
+      {bad:"Stop being rude", good:"Your condescending attitude is antagonizing", words:["Condescending","Antagonize"]},
+      {bad:"That's really bad", good:"The situation is abysmal and chaotic", words:["Abysmal","Chaotic"]},
+    ]
+  },
+  {
+    title: "💪 Positive Affirmations (Score 9+)",
+    pairs: [
+      {bad:"It's hard for me", good:"How do I make it feasible?", words:["Feasible"]},
+      {bad:"I want to quit", good:"How can I be more persistent?", words:["Persistent"]},
+      {bad:"I feel positive", good:"I have conviction I can succeed", words:["Conviction"]},
+      {bad:"I am a good worker", good:"I am an ardent and diligent professional", words:["Ardent","Diligent"]},
+      {bad:"I like to grow", good:"I like to flourish and prosper", words:["Flourish","Prosper"]},
+      {bad:"Nothing holds me back", good:"I am emboldened to move forward", words:["Emboldened"]},
+    ]
+  },
+];
+
+// ============================================================
+//  STATE
+// ============================================================
+let learned = JSON.parse(localStorage.getItem('celpip_learned') || '[]');
+let starred = JSON.parse(localStorage.getItem('celpip_starred') || '[]');
+let currentCat = 'all';
+let flashCat = 'all';
+let fcDeck = [];
+let fcIndex = 0;
+let quizType = 'def';
+let quizCat = 'all';
+let quizQuestions = [];
+let quizIndex = 0;
+let quizScore = 0;
+
+// ============================================================
+//  INIT
+// ============================================================
+function init() {
+  renderChips('categoryChips', currentCat, c => { currentCat = c; renderWordList(); });
+  renderChips('flashChips', flashCat, c => { flashCat = c; initFlashDeck(); });
+  renderChips('quizCatChips', quizCat, c => { quizCat = c; });
+  renderWordList();
+  updateProgress();
+  setupWOTD();
+  renderSituations();
+  renderStarred();
+
+  document.getElementById('searchInput').addEventListener('input', renderWordList);
+  window.addEventListener('scroll', () => {
+    document.getElementById('scrollTopBtn').classList.toggle('show', window.scrollY > 400);
+  });
+  initFlashDeck();
+}
+
+// ============================================================
+//  NAVIGATION
+// ============================================================
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  window.scrollTo({top: 0});
+  if (name === 'starred') renderStarred();
+  if (name === 'flash') initFlashDeck();
+}
+
+// ============================================================
+//  CHIPS
+// ============================================================
+function renderChips(containerId, activeCat, onSelect) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = CATEGORIES.map(c =>
+    `<div class="chip ${c.key === activeCat ? 'active' : ''}" onclick="this.parentElement.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));this.classList.add('active');(${onSelect.toString()})('${c.key}')">${c.emoji} ${c.label}</div>`
+  ).join('');
+}
+
+// ============================================================
+//  WORD LIST
+// ============================================================
+function renderWordList() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  let words = ALL_WORDS;
+  if (currentCat !== 'all') words = words.filter(w => w.cat === currentCat);
+  if (q) words = words.filter(w =>
+    w.word.toLowerCase().includes(q) ||
+    w.defs.some(d => d.def.toLowerCase().includes(q) || d.ex.toLowerCase().includes(q))
+  );
+  const el = document.getElementById('wordList');
+  if (!words.length) {
+    el.innerHTML = '<div class="empty-state"><div class="emoji">🔍</div><p>No words found. Try a different search or category.</p></div>';
+    return;
+  }
+  el.innerHTML = words.map(w => {
+    const isLearned = learned.includes(w.id);
+    const isStarred = starred.includes(w.id);
+    return `<div class="word-card" onclick="openModal(${w.id})">
+      <span class="word-num">#${w.id}</span>
+      <h3>${w.word} <span class="pos">${w.pos}</span></h3>
+      <div class="def">${w.defs[0].def}</div>
+      <div class="example">"${w.defs[0].ex}"</div>
+      <div class="word-actions" onclick="event.stopPropagation()">
+        <button class="word-action-btn ${isLearned?'learned':''}" onclick="toggleLearned(${w.id},this)">
+          ${isLearned?'✅ Learned':'☐ Mark Learned'}
+        </button>
+        <button class="word-action-btn ${isStarred?'starred':''}" onclick="toggleStar(${w.id},this)">
+          ${isStarred?'⭐ Starred':'☆ Star'}
+        </button>
+        <button class="word-action-btn" onclick="speak('${w.word.replace(/'/g,"\\'")}')">🔊</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+//  MODAL
+// ============================================================
+function openModal(id) {
+  const w = ALL_WORDS.find(x => x.id === id);
+  if (!w) return;
+  document.getElementById('modalWord').textContent = w.word;
+  document.getElementById('modalPos').textContent = w.pos;
+  let html = '';
+  w.defs.forEach((d, i) => {
+    html += `<div class="m-section">
+      ${w.defs.length > 1 ? `<h4>Meaning ${i + 1}</h4>` : '<h4>Definition</h4>'}
+      <div class="m-def">${d.def}</div>
+      <div class="m-example">"${d.ex}"</div>
+    </div>`;
+  });
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('modal')._word = w.word;
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function speakModalWord() { speak(document.getElementById('modal')._word); }
+
+// ============================================================
+//  SPEECH
+// ============================================================
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = 0.85; u.pitch = 1;
+  speechSynthesis.speak(u);
+}
+
+// ============================================================
+//  LEARNED / STARRED
+// ============================================================
+function toggleLearned(id, btn) {
+  if (learned.includes(id)) learned = learned.filter(x => x !== id);
+  else learned.push(id);
+  localStorage.setItem('celpip_learned', JSON.stringify(learned));
+  updateProgress();
+  if (btn) {
+    btn.classList.toggle('learned');
+    btn.innerHTML = learned.includes(id) ? '✅ Learned' : '☐ Mark Learned';
+  }
+}
+function toggleStar(id, btn) {
+  if (starred.includes(id)) starred = starred.filter(x => x !== id);
+  else starred.push(id);
+  localStorage.setItem('celpip_starred', JSON.stringify(starred));
+  if (btn) {
+    btn.classList.toggle('starred');
+    btn.innerHTML = starred.includes(id) ? '⭐ Starred' : '☆ Star';
+  }
+  showToast(starred.includes(id) ? '⭐ Word starred!' : 'Star removed');
+}
+function updateProgress() {
+  const pct = Math.round((learned.length / ALL_WORDS.length) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${learned.length} / ${ALL_WORDS.length} learned`;
+  document.getElementById('streakCount').textContent = learned.length;
+}
+
+// ============================================================
+//  STARRED LIST
+// ============================================================
+function renderStarred() {
+  const words = ALL_WORDS.filter(w => starred.includes(w.id));
+  const el = document.getElementById('starredList');
+  const empty = document.getElementById('starredEmpty');
+  if (!words.length) { el.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  el.innerHTML = words.map(w => `<div class="word-card" onclick="openModal(${w.id})">
+    <h3>${w.word} <span class="pos">${w.pos}</span></h3>
+    <div class="def">${w.defs[0].def}</div>
+    <div class="example">"${w.defs[0].ex}"</div>
+    <div class="word-actions" onclick="event.stopPropagation()">
+      <button class="word-action-btn starred" onclick="toggleStar(${w.id},this);renderStarred()">⭐ Remove</button>
+      <button class="word-action-btn" onclick="speak('${w.word.replace(/'/g,"\\'")}')">🔊</button>
+    </div>
+  </div>`).join('');
+}
+
+// ============================================================
+//  WORD OF THE DAY
+// ============================================================
+function setupWOTD() {
+  const dayIndex = Math.floor(Date.now() / 86400000) % ALL_WORDS.length;
+  const w = ALL_WORDS[dayIndex];
+  document.getElementById('wotdWord').textContent = w.word;
+  document.getElementById('wotdDef').textContent = w.defs[0].def;
+  document.getElementById('wotdBanner').onclick = () => openModal(w.id);
+}
+
+// ============================================================
+//  FLASHCARDS
+// ============================================================
+function initFlashDeck() {
+  let pool = flashCat === 'all' ? [...ALL_WORDS] : ALL_WORDS.filter(w => w.cat === flashCat);
+  // Shuffle
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  fcDeck = pool.slice(0, Math.min(20, pool.length));
+  fcIndex = 0;
+  showFlashcard();
+}
+function showFlashcard() {
+  if (fcIndex >= fcDeck.length) { fcIndex = 0; initFlashDeck(); return; }
+  const w = fcDeck[fcIndex];
+  document.getElementById('flashcard').classList.remove('flipped');
+  document.getElementById('fcWord').textContent = w.word;
+  document.getElementById('fcPos').textContent = w.pos;
+  document.getElementById('fcDef').textContent = w.defs[0].def;
+  document.getElementById('fcExample').textContent = `"${w.defs[0].ex}"`;
+  document.getElementById('fcCounter').textContent = `${fcIndex + 1} / ${fcDeck.length}`;
+}
+function flipCard() { document.getElementById('flashcard').classList.toggle('flipped'); }
+function fcNext(known) {
+  if (known && !learned.includes(fcDeck[fcIndex].id)) {
+    toggleLearned(fcDeck[fcIndex].id);
+    showToast('✅ Marked as learned!');
+  }
+  fcIndex++;
+  if (fcIndex >= fcDeck.length) {
+    showToast('🎉 Deck complete! Shuffling new cards...');
+    initFlashDeck();
+  } else {
+    showFlashcard();
+  }
+}
+function speakWord() {
+  if (fcDeck[fcIndex]) speak(fcDeck[fcIndex].word);
+}
+
+// ============================================================
+//  QUIZ
+// ============================================================
+function selectQuizType(type, btn) {
+  quizType = type;
+  document.querySelectorAll('.quiz-type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function startQuiz() {
+  let pool = quizCat === 'all' ? [...ALL_WORDS] : ALL_WORDS.filter(w => w.cat === quizCat);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  quizQuestions = pool.slice(0, Math.min(10, pool.length));
+  quizIndex = 0; quizScore = 0;
+  document.getElementById('quizSetup').style.display = 'none';
+  document.getElementById('quizArea').style.display = 'block';
+  showQuizQuestion();
+}
+function showQuizQuestion() {
+  if (quizIndex >= quizQuestions.length) { showQuizResult(); return; }
+  const w = quizQuestions[quizIndex];
+  const area = document.getElementById('quizArea');
+
+  // Get 3 wrong options
+  let wrongs = ALL_WORDS.filter(x => x.id !== w.id);
+  for (let i = wrongs.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [wrongs[i], wrongs[j]] = [wrongs[j], wrongs[i]];
+  }
+  wrongs = wrongs.slice(0, 3);
+
+  if (quizType === 'def') {
+    // Show definition, pick word
+    let opts = [w, ...wrongs].sort(() => Math.random() - 0.5);
+    area.innerHTML = `
+      <div class="quiz-question">
+        <div class="q-label">What word matches this definition?</div>
+        <div class="q-word" style="font-size:18px;color:var(--text)">${w.defs[0].def}</div>
+      </div>
+      <div class="quiz-options">
+        ${opts.map(o => `<div class="quiz-opt" onclick="checkQuiz(this,${o.id === w.id})">${o.word}</div>`).join('')}
+      </div>
+      <div class="fc-counter" style="margin-top:16px">${quizIndex + 1} / ${quizQuestions.length}</div>
+    `;
+  } else if (quizType === 'word') {
+    // Show word, pick definition
+    let opts = [w, ...wrongs].sort(() => Math.random() - 0.5);
+    area.innerHTML = `
+      <div class="quiz-question">
+        <div class="q-label">What does this word mean?</div>
+        <div class="q-word">${w.word}</div>
+        <div class="q-context">${w.pos}</div>
+      </div>
+      <div class="quiz-options">
+        ${opts.map(o => `<div class="quiz-opt" onclick="checkQuiz(this,${o.id === w.id})">${o.defs[0].def}</div>`).join('')}
+      </div>
+      <div class="fc-counter" style="margin-top:16px">${quizIndex + 1} / ${quizQuestions.length}</div>
+    `;
+  } else {
+    // Fill in the blank
+    const ex = w.defs[0].ex;
+    const blank = ex.replace(new RegExp(w.word, 'gi'), '________');
+    let opts = [w, ...wrongs].sort(() => Math.random() - 0.5);
+    area.innerHTML = `
+      <div class="quiz-question">
+        <div class="q-label">Fill in the blank</div>
+        <div class="q-word" style="font-size:16px;color:var(--text);font-weight:400;line-height:1.6">"${blank}"</div>
+      </div>
+      <div class="quiz-options">
+        ${opts.map(o => `<div class="quiz-opt" onclick="checkQuiz(this,${o.id === w.id})">${o.word}</div>`).join('')}
+      </div>
+      <div class="fc-counter" style="margin-top:16px">${quizIndex + 1} / ${quizQuestions.length}</div>
+    `;
+  }
+}
+function checkQuiz(el, correct) {
+  document.querySelectorAll('.quiz-opt').forEach(o => o.classList.add('disabled'));
+  if (correct) {
+    el.classList.add('correct');
+    quizScore++;
+    speak(quizQuestions[quizIndex].word);
+  } else {
+    el.classList.add('wrong');
+    // Highlight the correct one
+    const w = quizQuestions[quizIndex];
+    document.querySelectorAll('.quiz-opt').forEach(o => {
+      if (o.textContent === w.word || o.textContent === w.defs[0].def) o.classList.add('correct');
+    });
+  }
+  setTimeout(() => { quizIndex++; showQuizQuestion(); }, 1200);
+}
+function showQuizResult() {
+  const pct = Math.round((quizScore / quizQuestions.length) * 100);
+  let msg = pct >= 90 ? '🏆 Outstanding!' : pct >= 70 ? '👏 Great job!' : pct >= 50 ? '👍 Keep practicing!' : '💪 Don\'t give up!';
+  document.getElementById('quizArea').innerHTML = `
+    <div class="quiz-score-card">
+      <h2>${msg}</h2>
+      <div class="score-num">${pct}%</div>
+      <p>${quizScore} out of ${quizQuestions.length} correct</p>
+      <button class="quiz-start-btn" onclick="document.getElementById('quizSetup').style.display='block';document.getElementById('quizArea').style.display='none';">Try Again</button>
+    </div>
+  `;
+}
+
+// ============================================================
+//  SITUATIONS
+// ============================================================
+function renderSituations() {
+  const el = document.getElementById('situationsList');
+  el.innerHTML = SITUATIONS.map(s => `
+    <div class="situation-card">
+      <h3>${s.title}</h3>
+      ${s.pairs.map(p => `
+        <div class="sit-pair">
+          <div class="sit-bad">❌ "${p.bad}"</div>
+          <div class="sit-good">✅ "${p.good}" ${p.words.map(w => `<span class="sit-word-tag">${w}</span>`).join('')}</div>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ============================================================
+//  GO!
+// ============================================================
+init();
+
+// ============================================================
+//  PWA: Service Worker + Install Prompt
+// ============================================================
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => console.log('SW registered'));
+}
+
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show install banner
+  const banner = document.createElement('div');
+  banner.id = 'installBanner';
+  banner.style.cssText = 'position:fixed;bottom:70px;left:16px;right:16px;z-index:150;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:16px;padding:16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(108,92,231,0.4);animation:slideUp .3s ease;';
+  banner.innerHTML = `
+    <div style="color:#fff">
+      <div style="font-weight:700;font-size:15px">📲 Install CELPIP Vocab</div>
+      <div style="font-size:12px;opacity:.85">Use offline on bus, anywhere!</div>
+    </div>
+    <button onclick="installApp()" style="background:#fff;color:var(--primary);border:none;padding:10px 20px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer">Install</button>
+  `;
+  document.body.appendChild(banner);
+});
+
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(choice => {
+    if (choice.outcome === 'accepted') showToast('🎉 App installed!');
+    deferredPrompt = null;
+    const b = document.getElementById('installBanner');
+    if (b) b.remove();
+  });
+}
+</script>
+</body>
+</html>
